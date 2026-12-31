@@ -7,3 +7,6 @@ out
 reports/
 *.log
 .DS_Store
+.test-build/
+Vult-Exi-Aviation.zip
+*.tsbuildinfo

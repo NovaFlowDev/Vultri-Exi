@@ -1,0 +1,13 @@
+{
+  "name": "vult-exi-aviation",
+  "version": "0.1.0",
+  "description": "Local aviation maintenance report review prototype",
+  "private": true,
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "dev": "node server.js",
+    "test": "node --test",
+    "build": "node build.js",
+    "lint": "node --check src/model.js && node --check src/engine.js && node --check src/airframe.js && node --check src/app.js && node --check server.js && node --check build.js"
+  }
+}

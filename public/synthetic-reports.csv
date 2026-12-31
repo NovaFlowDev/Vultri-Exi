@@ -1,0 +1,26 @@
+report_id,date,aircraft,ata,component,description,action
+MR-1084,2026-06-30,VX-204,21,Cabin temperature display,"Cabin temperature readout briefly disappears, then returns during ground check.",Entry referred to the cabin systems team.
+MR-1083,2026-06-29,VX-118,33,Left reading light,Left reading light flickers intermittently in row 5.,Observation recorded by cabin crew.
+MR-1082,2026-06-28,VX-316,25,Forward galley latch,Noticeable play at the forward galley latch.,Recorded in the station log.
+MR-1081,2026-06-27,VX-204,21,Cabin temperature display,Intermittent blank screen on the cabin temperature display.,Ground team logged the symptom.
+MR-1080,2026-06-26,VX-118,21,Cabin temperature display,Cabin temperature indication flickers on and off.,
+MR-1079,2026-06-25,VX-422,21,Recirculation fan,Whine heard around rear cabin recirculation fan.,Audio note attached in the source system.
+MR-1078,2026-06-24,VX-316,25,Forward galley latch,Galley latch feels loose at the upper mount.,Entry logged by station staff.
+MR-1077,2026-06-23,VX-531,33,Left reading light,Row 5 left reading light flickers during cabin check.,
+MR-1076,2026-06-22,VX-118,33,Left reading light,Intermittent flicker from the row 5 left reading light.,Assigned to cabin log.
+MR-1075,2026-06-21,VX-204,21,Cabin temperature display,Temperature indication drops out momentarily and recovers.,Symptom entered in aircraft log.
+MR-1074,2026-06-20,VX-422,25,Seat trim,Small crack at edge of aisle seat trim.,
+MR-1073,2026-06-19,VX-531,23,Cabin handset,Reception unclear at aft crew station.,More context requested.
+MR-1072,2026-06-18,VX-316,33,Left reading light,No flicker observed during lighting check.,
+MR-1071,2026-06-17,VX-118,33,Left reading light,Row 5 left light cuts out briefly then returns.,Cabin report added.
+MR-1070,2026-06-15,VX-422,21,Recirculation fan,Rattling noise heard near rear recirculation fan.,Observation recorded.
+MR-1069,2026-06-14,VX-204,21,Cabin temperature display,Cabin temperature display flickering at intervals.,Log entry created.
+MR-1068,2026-06-12,VX-531,25,Forward galley latch,Loose mounting fastener at forward galley latch.,
+MR-1067,2026-06-09,VX-316,25,Forward galley latch,Excessive play on the forward galley latch hinge.,
+MR-1066,2026-06-07,VX-531,38,Galley water fitting,Fluid droplets and wet spot around rear galley fitting.,
+MR-1065,2026-06-05,VX-118,23,Cabin handset,Push button stuck in position on aft cabin handset.,
+MR-1064,2026-06-02,VX-204,25,Seat trim,Side cover on seat 7A has a chipped edge.,
+MR-1063,2026-05-24,VX-204,21,Cabin temperature display,Temperature display blanks intermittently then returns.,
+MR-1062,2026-05-14,VX-422,21,Recirculation fan,Rattle and loud hum reported by ground staff.,
+MR-1061,2026-05-03,VX-316,33,Left reading light,Light flickering at row 5.,
+MR-1060,2026-04-12,VX-422,25,Seat trim,Small crack on trim beside seat 7A.,

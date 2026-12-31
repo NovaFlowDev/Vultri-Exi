@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./workstation.css";
 
 export const metadata: Metadata = {
-  title: "Vult-Exi — Solidity Security Scanner",
-  description: "Static analysis plus LLM explanations for Solidity contracts",
+  title: "Vult-Exi — AI Aviation Maintenance Intelligence",
+  description: "Review aircraft maintenance reports, compare recurring descriptions and assess fleet patterns.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

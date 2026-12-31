@@ -1,0 +1,159 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { analyzeDataset, windows, type Dataset, type Days, type Group } from "../../lib/aviation/engine";
+import { exportReview, groupId, type Reviews } from "../../lib/aviation/review";
+import { version } from "../../lib/aviation/model";
+import Brand from "./Brand";
+import Dashboard from "./Dashboard";
+import AnalysisView from "./Analysis";
+import ImportReports from "./ImportReports";
+import { Fleet, ReportLog } from "./Records";
+import { Icon } from "./Icon";
+import { count, date, Modal, sections, type Navigate, type View } from "./common";
+
+type Page = { view: View; group?: Group; aircraft?: string; ata?: string };
+
+export default function Workspace({ demo }: { demo: Dataset }) {
+  const [imported, setData] = useState<Dataset>();
+  const data = imported ?? demo;
+  const [days, setDays] = useState<Days>(30);
+  const [reviews, save] = useState<Reviews>(new Map());
+  const [page, change] = useState<Page>({view:"dashboard"});
+  const [menu, toggle] = useState(false);
+  const [modal, show] = useState<"csv"|"report"|"restore"|"warnings"|null>(null);
+  const [message, notify] = useState("");
+  const [error, fail] = useState("");
+  const analysis = useMemo(() => analyzeDataset(data, days), [data,days]);
+  const tails = useMemo(() => [...new Set(analysis.reports.map(r => r.aircraft))], [analysis]);
+  const { view } = page;
+  const flags = analysis.groups.filter(g => reviews.get(groupId(g))?.flag).length;
+
+  useEffect(() => {
+    function readLocation() {
+      const section = window.location.hash.slice(1);
+      const view = Object.keys(sections).find(key => key === section) as View | undefined;
+      change({ view: view ?? "dashboard" });
+      toggle(false);
+      show(null);
+    }
+    readLocation();
+    window.addEventListener("hashchange", readLocation);
+    return () => window.removeEventListener("hashchange", readLocation);
+  }, []);
+
+  useEffect(() => {
+    if (!message) return;
+    const timeout = setTimeout(() => notify(""), 3800);
+    return () => clearTimeout(timeout);
+  }, [message]);
+
+  const go: Navigate = (view, options) => {
+    if (location.hash !== "#" + view) window.history.pushState(null, "", "#" + view);
+    change({view,...options});
+    toggle(false);
+    window.scrollTo(0,0);
+  };
+
+  function install(next?: Dataset, added?: string) {
+    const range = added ? 0 : 30;
+    // Only manual appends to the current imported dataset retain previous assessments.
+    if (!added || !imported) save(new Map());
+    setData(next);
+    show(null);
+    fail("");
+    setDays(range);
+    if (next) {
+      const group = added ? analyzeDataset(next,range).groups.find(g => g.items.some(r => r.report_id === added)) : undefined;
+      go("analysis",{group});
+      notify(count(next.records.length,"report")+" loaded");
+    } else {
+      go("dashboard");
+      notify("Synthetic data restored");
+    }
+  }
+
+  function download() {
+    fail("");
+    try {
+      const output = exportReview(imported ? "imported" : "synthetic", data, analysis, reviews);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:"application/json"}));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "vult-exi-review-" + analysis.end + ".json";
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch {
+      fail("Export failed. Your reports and assessments are still in this tab.");
+    }
+  }
+
+  const titles = { ...sections, dashboard: "Fleet overview" };
+  return <div className="workstation" onKeyDown={event => {if (event.key==="Escape") toggle(false);}}>
+    <a className="skip" href="#content" onClick={event => {event.preventDefault(); document.getElementById("content")?.focus();}}>Skip to content</a>
+    <aside className="sidebar">
+      <div className="line">
+        <Brand />
+        <button className="mobile" aria-controls="navigation" aria-expanded={menu} aria-label="Toggle navigation"
+          onClick={() => toggle(!menu)}><Icon name={menu?"close":"menu"}/></button>
+      </div>
+      <nav id="navigation" aria-label="Workspace" data-open={menu}>
+        {(Object.keys(sections) as View[]).map(id => <button key={id} aria-current={view===id?"page":undefined}
+          onClick={() => go(id)}><Icon name={id} />{sections[id]}{id==="review" && flags>0 && <b aria-label={count(flags,"flag")}>{flags}</b>}</button>)}
+      </nav>
+      <div className="side-note"><strong><Icon name="info" size={16} />Research prototype</strong>
+        <p>Qualified human review required. No airworthiness or dispatch decisions.</p>
+      </div>
+    </aside>
+    <div className="workspace-body">
+      <header className="topbar">
+        <span>AI Aviation Maintenance Intelligence</span>
+        <b className={imported ? "dataset imported" : "dataset"}>{imported ? "Imported data" : "Synthetic data"}</b>
+        <button onClick={() => show("csv")}><Icon name="up" size={16} /> Import CSV</button>
+        <button className="primary" onClick={download}><Icon name="down" size={16} /> Export review</button>
+      </header>
+      <main id="content" tabIndex={-1}>
+        <header className="page-title line">
+          <h1>{titles[view]}</h1>
+          {view!=="settings" && <div className="range">
+            {view==="analysis" && <button className="primary" onClick={() => show("report")}><Icon name="plus" /> Add report</button>}
+            <span><Icon name="calendar" size={16}/>{date(analysis.start,analysis.start.slice(0,4)!==analysis.end.slice(0,4))} – {date(analysis.end,true)}</span>
+            <select aria-label="Time window" value={days} onChange={e => {
+              setDays(Number(e.target.value) as Days);
+              change({view});
+            }}>
+              {windows.map(n => <option key={n} value={n}>{n ? n+" days" : "All dates"}</option>)}
+            </select>
+          </div>}
+        </header>
+        {error && <p role="alert">{error}</p>}
+        {data.warnings.length>0 && <button className="warning" onClick={() => show("warnings")}>{count(data.warnings.length,"duplicate record")} ignored · View warnings</button>}
+        {view==="dashboard" && <Dashboard {...{analysis,reviews,go,tails}} />}
+        {(view==="analysis" || view==="recurring" || view==="review") &&
+          <AnalysisView key={view+days+(page.group?.key??"")+data.records.length} {...{analysis,reviews,save,view}} initial={page.group} />}
+        {view==="fleet" && <Fleet key={days} {...{analysis,go}} />}
+        {(view==="history" || view==="reports") && <ReportLog key={view+days+(page.ata??"")+(page.aircraft??"")}
+          {...{analysis,go,tails}} aircraft={view==="history" ? page.aircraft ?? tails[0] : undefined} chapter={page.ata} />}
+        {view==="settings" && <section className="panel settings">
+          <h2>Session data</h2>
+          <p>{imported ? "Imported" : "Synthetic"} · {count(data.records.length,"report")} · {count(reviews.size,"saved assessment")}</p>
+          <p>Imports, analysis and reviews stay in this tab. Export before closing or refreshing. JSON includes the full active window, all saved assessments and their source records, even outside the window. Handle exports as sensitive information.</p>
+          <button onClick={() => show("restore")}>Restore synthetic data</button>
+          <h2>Local text model</h2>
+          <p><code>{version}</code> uses multinomial naive Bayes trained on 60 synthetic phrases across six symptoms. Only the English description is classified. Abbreviations, multiple symptoms and negation can mislead it. Uncertain reports stay separate. There are no calibrated probabilities or real-world accuracy estimates.</p>
+          <h2>How to interpret patterns</h2>
+          <p>Time windows end on the newest supplied date. Repeat candidates share an aircraft, ATA chapter, component and suggested symptom on multiple dates. Fleet patterns compare these descriptions across aircraft. Single reports may still matter. A flag records a reviewer choice and carries no operational priority.</p>
+          <p>Research use only. This system cannot diagnose faults, prescribe repairs, set inspection intervals, establish airworthiness or authorize dispatch.</p>
+        </section>}
+        <footer>Research only · Report counts do not measure failure probability. Qualified human review required. Export before refreshing.</footer>
+      </main>
+    </div>
+    {(modal==="csv" || modal==="report") && <ImportReports mode={modal} current={imported} install={install} close={() => show(null)} />}
+    {modal==="warnings" && <Modal title="Duplicate reports" close={() => show(null)}>{data.warnings.map((w,i) => <p key={i}>{w}</p>)}</Modal>}
+    {modal==="restore" && <Modal title="Restore synthetic data?" close={() => show(null)}>
+      <p>This replaces all current records, flags and assessments. Export first to keep a copy.</p>
+      <button className="primary" onClick={() => install()}>Replace and restore</button>
+    </Modal>}
+    <div className="toast" role="status">{message}</div>
+  </div>;
+}

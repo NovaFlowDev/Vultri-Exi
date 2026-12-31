@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["openai"],
+  devIndicators: false,
+  async redirects() {
+    return [{ source: "/scanner", destination: "/#analysis", permanent: false }];
+  },
 };
 
 export default nextConfig;
