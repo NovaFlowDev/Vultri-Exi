@@ -6,6 +6,8 @@ export type VulnerabilityKind =
   | "access_control"
   | "missing_zero_address_check";
 
+export type ParseMode = "ast" | "heuristic";
+
 /** Static-analysis finding produced before LLM enrichment. */
 export interface StaticFinding {
   id: string;
@@ -14,8 +16,10 @@ export interface StaticFinding {
   severity: Severity;
   swcId?: string;
   line: number;
+  endLine?: number;
   functionName: string;
   codeSnippet: string;
+  lineContext?: string;
   description: string;
   suggestedFixHint: string;
 }
@@ -25,7 +29,7 @@ export interface ParsedParam {
   name: string;
 }
 
-/** Lightweight function IR used as an AST baseline (not a full Solidity AST). */
+/** Function IR shared by AST extraction and heuristic fallback. */
 export interface FunctionIR {
   name: string;
   kind: "function" | "constructor" | "fallback" | "receive";
@@ -37,6 +41,21 @@ export interface FunctionIR {
   bodyStart: number;
   startLine: number;
   endLine: number;
+  hasExternalCall?: boolean;
+  hasStateWrite?: boolean;
+  contractName?: string;
+}
+
+export interface AstFunctionSummary {
+  name: string;
+  kind: FunctionIR["kind"];
+  visibility: FunctionIR["visibility"];
+  modifiers: string[];
+  params: ParsedParam[];
+  hasExternalCall: boolean;
+  hasStateWrite: boolean;
+  startLine: number;
+  endLine: number;
 }
 
 export interface ScanContext {
@@ -44,6 +63,9 @@ export interface ScanContext {
   strippedSource: string;
   functions: FunctionIR[];
   findings: StaticFinding[];
+  parseMode: ParseMode;
+  astSummaries: AstFunctionSummary[];
+  parseError?: string;
 }
 
 export interface EnrichedVulnerability {
@@ -60,4 +82,18 @@ export interface EnrichedScanResult {
   vulnerabilities: EnrichedVulnerability[];
   static_findings?: StaticFinding[];
   llm_status: "ok" | "skipped_no_key" | "timeout" | "parse_error" | "rate_limited" | "error";
+  parse_mode?: ParseMode;
+  source_code?: string;
+}
+
+export interface FetchedContract {
+  address: string;
+  chainId: number;
+  chainName: string;
+  contractName: string;
+  compilerVersion: string;
+  files: Record<string, string>;
+  sourceCode: string;
+  proxy?: boolean;
+  implementation?: string;
 }
