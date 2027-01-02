@@ -6,6 +6,7 @@ import { exportReview, groupId, type Reviews } from "../../lib/aviation/review";
 import { version } from "../../lib/aviation/model";
 import Investigation from "./Investigation";
 import Research from "./Research";
+import Graph from "./Graph";
 import Brand from "./Brand";
 import Dashboard from "./Dashboard";
 import AnalysisView from "./Analysis";
@@ -216,6 +217,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
           )}
           {(view==="investigate"||view==="explain")&&<Investigation key={days} records={analysis.reports} initial={page.pair}/>}
           {view==="search" && <Research key={days} records={analysis.reports} open={pair=>go("investigate",{pair})}/>}
+          {view==="graph" && <Graph key={days} records={analysis.reports} open={id=>go("investigate",{pair:[id]})}/>}
           {view === "settings" && (
             <section className="panel settings">
               <h2>Session data</h2>

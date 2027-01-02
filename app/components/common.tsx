@@ -13,6 +13,7 @@ export const sections = {
   review: "Review Queue",
   reports: "Maintenance Records",
   search:"Semantic Search",
+  graph:"Knowledge Graph",
   settings: "Settings",
 };
 export type View = keyof typeof sections;

@@ -170,3 +170,10 @@ test("investigation renders traceable rule evidence",()=>{
  assert.match(html,/historical-rules/)
  assert.match(html,/Feature contributions/)
 })
+import {edges} from "../lib/aviation/graph"
+test("graph edges cite source and cannot attach anonymous aircraft",()=>{
+ const r=normalize([a]).records[0]
+ const links=edges({...r,anonymous:true,description:"N123AB prior LH pump leak"})
+ assert.ok(links.every(x=>x.source===r.report_id&&!x.to.startsWith("Aircraft")))
+ assert.ok(links.some(x=>x.to.startsWith("History")))
+})
