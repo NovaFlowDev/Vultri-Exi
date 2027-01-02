@@ -130,3 +130,14 @@ test("source imports preserve whitespace, reject schema drift and isolate ASRS",
  assert.throws(()=>readReports("date,description\nx,y","FAA","test","real"))
  assert.equal(readReports("ACN 123456\nN12345","ASRS","set","real").records[0].aircraft,"")
 })
+import {extract} from "../lib/aviation/extract"
+test("expanded text links to the source and anonymous tails stay empty",()=>{
+ const r={...normalize([a]).records[0],aircraft:"",component:"",ata:"",description:"N123AB ATA 29 LH HYD PMP LKG",action:"REPL seal"}
+ const x=extract(r)
+ assert.equal(x.aircraft,"N123AB")
+ assert.equal(x.symptom,"leak")
+ assert.equal(x.component,"pump")
+ assert.equal(x.action,r.action)
+ assert.equal(r.description.slice(x.description.spans[2].start,x.description.spans[2].end),"LH")
+ assert.equal(extract({...r,anonymous:true}).aircraft,"")
+})
