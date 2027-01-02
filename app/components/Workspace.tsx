@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   analyzeDataset,
   windows,
@@ -15,7 +15,7 @@ import Research from "./Research";
 import Graph from "./Graph";
 import Analytics from "./Analytics";
 import { ReviewPair, History } from "./Feedback";
-import type { Feedback } from "../../lib/aviation/archive";
+import { archive, type Feedback } from "../../lib/aviation/archive";
 import Exports from "./Exports";
 import Comparison from "./Comparison";
 import Brand from "./Brand";
@@ -50,6 +50,8 @@ export default function Workspace({ demo }: { demo: Dataset }) {
   const data = imported ?? demo;
   const [days, setDays] = useState<Days>(30);
   const [reviews, save] = useState<Reviews>(new Map());
+  const [storage, setStorage] = useState("");
+  const pending = useRef(Promise.resolve());
   const [page, change] = useState<Page>({ view: "dashboard" });
   const [menu, toggle] = useState(false);
   const [modal, show] = useState<
@@ -94,6 +96,47 @@ export default function Workspace({ demo }: { demo: Dataset }) {
     toggle(false);
     window.scrollTo(0, 0);
   };
+
+  // Queue writes in edit order. A failed save leaves the in-memory workspace intact.
+  const skipSave = useRef(false);
+  useEffect(() => {
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    if (!imported && !feedback.length && !reviews.size) {
+      setStorage("");
+      return;
+    }
+    const state = { workspace, data, reviews, feedback, audit };
+    let current = true;
+    setStorage("Saving to PostgreSQL...");
+    pending.current = pending.current.then(async () => {
+      try {
+        await archive(state);
+        if (current) setStorage("Saved to PostgreSQL");
+      } catch (e) {
+        if (current)
+          setStorage(
+            "Unsaved. " +
+              (e instanceof Error ? e.message : "Server unavailable.") +
+              " Retry in Reports and Exports or export JSON.",
+          );
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [workspace, data, imported, reviews, feedback, audit]);
+  useEffect(() => {
+    if (!storage.startsWith("Saving") && !storage.startsWith("Unsaved")) return;
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [storage]);
 
   function install(next?: Dataset, added?: string) {
     if (!added || !imported) {
@@ -266,6 +309,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
               </div>
             )}
           </header>
+          {storage && <small role="status">{storage}</small>}
           {error && <p role="alert">{error}</p>}
           {data.warnings.length > 0 && (
             <button className="warning" onClick={() => show("warnings")}>
@@ -312,19 +356,41 @@ export default function Workspace({ demo }: { demo: Dataset }) {
               chapter={page.ata}
             />
           )}
-          {view==="explain"&&<section className="panel lab">
-            <h2>How a pair is classified</h2>
-            <p>Compare only reports on distinct dates. Stop at the first matching rule.</p>
-            <ol>
-              <li>1. The same source event identifier indicates a duplicate.</li>
-              <li>2. Missing aircraft, component, position or symptom leads to abstention.</li>
-              <li>3. A conflicting value or negated wording makes the pair unrelated.</li>
-              <li>4. An earlier open or deferred defect indicates continuity.</li>
-              <li>5. A documented corrective action and a return within 30 days indicate potential recurrence.</li>
-              <li>6. Otherwise, abstain.</li>
-            </ol>
-            <p>Search ranks describe retrieval order. The rule engine uses the evidence below. Neither rank nor rule output estimates operational risk.</p>
-          </section>}
+          {view === "explain" && (
+            <section className="panel lab">
+              <h2>How a pair is classified</h2>
+              <p>
+                Compare only reports on distinct dates. Stop at the first
+                matching rule.
+              </p>
+              <ol>
+                <li>
+                  1. The same source event identifier indicates a duplicate.
+                </li>
+                <li>
+                  2. Missing aircraft, component, position or symptom leads to
+                  abstention.
+                </li>
+                <li>
+                  3. A conflicting value or negated wording makes the pair
+                  unrelated.
+                </li>
+                <li>
+                  4. An earlier open or deferred defect indicates continuity.
+                </li>
+                <li>
+                  5. A documented corrective action and a return within 30 days
+                  indicate potential recurrence.
+                </li>
+                <li>6. Otherwise, abstain.</li>
+              </ol>
+              <p>
+                Search ranks describe retrieval order. The rule engine uses the
+                evidence below. Neither rank nor rule output estimates
+                operational risk.
+              </p>
+            </section>
+          )}
           {(view === "investigate" || view === "explain") && (
             <Investigation
               key={days}
@@ -351,7 +417,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
                         " / " +
                         d.current,
                     ]);
-                    notify("Review recorded in this tab");
+                    notify("Review recorded");
                   }}
                 />
               )}
@@ -395,9 +461,12 @@ export default function Workspace({ demo }: { demo: Dataset }) {
           {view === "exports" && (
             <Exports
               snapshot={{ workspace, data, reviews, feedback, audit }}
+              onSaved={() => setStorage("Saved to PostgreSQL")}
               analysis={analysis}
               download={download}
               load={(s) => {
+                skipSave.current = true;
+                setStorage("Loaded from PostgreSQL");
                 install(s.data);
                 identity(s.workspace);
                 record(s.feedback);
@@ -418,10 +487,11 @@ export default function Workspace({ demo }: { demo: Dataset }) {
                 {count(reviews.size, "saved assessment")}
               </p>
               <p>
-                Save a browser snapshot in Reports and Exports or export before
-                refreshing. JSON includes the full dataset, all saved
-                assessments and their source records, even outside the window.
-                Handle exports as sensitive information.
+                Imports and reviews save to PostgreSQL. Open saved copies or
+                migrate earlier browser data in Reports and Exports. JSON
+                includes the full dataset, all saved assessments and their
+                source records, even outside the window. Handle exports as
+                sensitive information.
               </p>
               <button onClick={() => show("restore")}>
                 Restore synthetic data
@@ -452,7 +522,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
           )}
           <footer>
             Research only · Report counts do not measure failure probability.
-            Qualified human review required. Export before refreshing.
+            Qualified human review required. Check save status before closing.
           </footer>
         </main>
       </div>

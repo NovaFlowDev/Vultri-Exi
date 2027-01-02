@@ -8,10 +8,12 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "lint": "eslint . --max-warnings=0",
-    "test": "tsc tests/engine.test.ts tests/workflow.test.ts --outDir .test-build --module commonjs --jsx react-jsx --target es2020 --strict --esModuleInterop --skipLibCheck && node --test .test-build/tests/engine.test.js .test-build/tests/workflow.test.js"
+    "test": "tsc tests/engine.test.ts tests/workflow.test.ts tests/storage.test.ts --outDir .test-build --module commonjs --jsx react-jsx --target es2020 --strict --esModuleInterop --skipLibCheck && node --test .test-build/tests/engine.test.js .test-build/tests/workflow.test.js .test-build/tests/storage.test.js",
+    "db:local": "node scripts/local-postgres.mjs"
   },
   "dependencies": {
     "next": "^15.3.2",
+    "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -19,6 +21,7 @@
     "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^22.15.3",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "eslint": "^9.39.5",

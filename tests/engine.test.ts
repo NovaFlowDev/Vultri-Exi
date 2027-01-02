@@ -277,36 +277,83 @@ test("analytics excludes anonymous history and synopsis index", () => {
   assert.equal(summarize(r.records).intervals.length, 0);
   assert.equal(summarize(r.records).anomalies, null);
 });
-import {History} from "../app/components/Feedback"
-import Comparison from "../app/components/Comparison"
-test("feedback preserves rule outcome separately and withholds untrained scores",()=>{
- const [current,old]=normalize([a,b]).records
- const decision=compare(old,current)
- const events=[{decision,action:"Reject",engineer:"test",time:"test",note:"<source>",aircraft:[old.aircraft,current.aircraft],type:"excluded"}]
- const html=renderToStaticMarkup(createElement(History,{events}))
- assert.ok(html.includes(decision.version)&&html.includes("&lt;source&gt;")&&html.includes("Reject"))
- assert.match(renderToStaticMarkup(createElement(Comparison,{events,workspace:"demo"})),/Training withheld/)
-})
-import "fake-indexeddb/auto"
-import {archive,restore,snapshots} from "../lib/aviation/archive"
-test("nine-store archive is append-only and restores source text and review state",async()=>{
- const data=normalize([a,b])
- const snapshot={workspace:"test",data,reviews:new Map(),audit:["first"],feedback:[]}
- const id=await archive(snapshot)
- snapshot.audit.push("second")
- const next=await archive(snapshot)
- assert.notEqual(id,next)
- assert.ok((await snapshots()).includes(id))
- assert.deepEqual((await restore(id)).audit,["first"])
- assert.deepEqual(await restore(next),snapshot)
-})
-test("round-trip imports retain source boundaries and reject future dates",()=>{
- const pdf=readReports("ASRS Database Report Set\nACN: 123456\nN123AB pump leak","PDF","upsets.pdf","real")
- const again=readReports(JSON.stringify(pdf),"JSON","export.json","real")
- assert.equal(extract(again.records[0]).aircraft,"")
- assert.equal(again.records[0].source,pdf.records[0].source)
- assert.throws(()=>normalize([{...a,date:"2999-01-01"}]),/Future/)
- const [row]=normalize([{...a,aircraft:"UNKNOWN",description:"LH RH pump leak"}],true).records
- assert.equal(row.aircraft,"")
- assert.equal(extract(row).position,"")
-})
+import { History } from "../app/components/Feedback";
+import Comparison from "../app/components/Comparison";
+test("feedback preserves rule outcome separately and withholds untrained scores", () => {
+  const [current, old] = normalize([a, b]).records;
+  const decision = compare(old, current);
+  const events = [
+    {
+      decision,
+      action: "Reject",
+      engineer: "test",
+      time: "test",
+      note: "<source>",
+      aircraft: [old.aircraft, current.aircraft],
+      type: "excluded",
+    },
+  ];
+  const html = renderToStaticMarkup(createElement(History, { events }));
+  assert.ok(
+    html.includes(decision.version) &&
+      html.includes("&lt;source&gt;") &&
+      html.includes("Reject"),
+  );
+  assert.match(
+    renderToStaticMarkup(
+      createElement(Comparison, { events, workspace: "demo" }),
+    ),
+    /Training withheld/,
+  );
+});
+import "fake-indexeddb/auto";
+import { archive, restore, snapshots } from "../lib/aviation/archive";
+test("nine-store archive is append-only and restores source text and review state", async (t) => {
+  const saved = new Map<string, unknown>();
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: string, init: RequestInit) => {
+      const id = new URL(input, "http://localhost").searchParams.get("id");
+      if (init.method === "POST") {
+        const key = crypto.randomUUID();
+        saved.set(key, JSON.parse(String(init.body)).snapshot);
+        return Response.json({ id: key });
+      }
+      return Response.json(id ? saved.get(id) : { ids: [...saved.keys()] });
+    },
+  );
+  const data = normalize([a, b]);
+  const snapshot = {
+    workspace: "test",
+    data,
+    reviews: new Map(),
+    audit: ["first"],
+    feedback: [],
+  };
+  const id = await archive(snapshot);
+  snapshot.audit.push("second");
+  const next = await archive(snapshot);
+  assert.notEqual(id, next);
+  assert.ok((await snapshots()).includes(id));
+  assert.deepEqual((await restore(id)).audit, ["first"]);
+  assert.deepEqual(await restore(next), snapshot);
+});
+test("round-trip imports retain source boundaries and reject future dates", () => {
+  const pdf = readReports(
+    "ASRS Database Report Set\nACN: 123456\nN123AB pump leak",
+    "PDF",
+    "upsets.pdf",
+    "real",
+  );
+  const again = readReports(JSON.stringify(pdf), "JSON", "export.json", "real");
+  assert.equal(extract(again.records[0]).aircraft, "");
+  assert.equal(again.records[0].source, pdf.records[0].source);
+  assert.throws(() => normalize([{ ...a, date: "2999-01-01" }]), /Future/);
+  const [row] = normalize(
+    [{ ...a, aircraft: "UNKNOWN", description: "LH RH pump leak" }],
+    true,
+  ).records;
+  assert.equal(row.aircraft, "");
+  assert.equal(extract(row).position, "");
+});

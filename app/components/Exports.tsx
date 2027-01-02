@@ -1,3 +1,8 @@
+import {
+  browserSnapshots,
+  copyBrowserSnapshot,
+} from "../../lib/aviation/legacy";
+import { fromExport } from "../../lib/aviation/snapshot";
 import { useState, useEffect } from "react";
 import {
   archive,
@@ -10,11 +15,13 @@ import type { Analysis } from "../../lib/aviation/engine";
 
 export default function Exports({
   snapshot,
+  onSaved,
   load,
   download,
   analysis,
 }: {
   snapshot: Snapshot;
+  onSaved: () => void;
   load: (s: Snapshot) => void;
   download: () => void;
   analysis: Analysis;
@@ -22,38 +29,52 @@ export default function Exports({
   const [list, set] = useState<string[]>([]);
   const [status, message] = useState("");
   const [busy, wait] = useState(false);
+  const [legacy, showLegacy] = useState<string[]>([]);
   useEffect(() => {
     snapshots()
       .then(set)
-      .catch(() => message("Local archive unavailable."));
+      .catch(() =>
+        message("PostgreSQL unavailable. Check the server connection."),
+      );
+    browserSnapshots()
+      .then(showLegacy)
+      .catch(() => message("Could not read the browser archive."));
   }, []);
+  async function persist(work: () => Promise<string>, label: string) {
+    wait(true);
+    message("Saving to PostgreSQL...");
+    try {
+      const id = await work();
+      set((old) => [id, ...old.filter((x) => x !== id)]);
+      message(label + " " + id);
+    } catch (e) {
+      message(
+        (e instanceof Error ? e.message : "Could not save snapshot.") +
+          " Original data retained.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
   return (
     <section className="panel lab">
       <div className="no-print lab">
-        <h2>Local archive</h2>
+        <h2>PostgreSQL archive</h2>
         <p>
-          Save a separate copy in this browser, including the full dataset and
-          feedback. Browser storage can be cleared. Export sensitive records
-          only to authorized locations.
+          Imports and review edits save automatically. Save a separate copy here
+          at any time. Anyone with access to this local app can read saved
+          records.
         </p>
         <div className="line">
           <button
             disabled={busy}
-            onClick={async () => {
-              wait(true);
-              message("Saving…");
-              try {
+            onClick={() =>
+              persist(async () => {
                 const id = await archive(snapshot);
-                set([id, ...list]);
-                message("Saved locally.");
-              } catch {
-                message(
-                  "Archive failed. Check browser storage and export JSON.",
-                );
-              } finally {
-                wait(false);
-              }
-            }}
+                onSaved();
+                return id;
+              }, "Saved snapshot")
+            }
           >
             Save snapshot
           </button>
@@ -63,28 +84,96 @@ export default function Exports({
           </button>
         </div>
         <p role="status">{status}</p>
-        <details>
-          <summary>Saved snapshots ({list.length})</summary>
+        <details open>
+          <summary>PostgreSQL snapshots ({list.length})</summary>
+          <button
+            disabled={busy}
+            onClick={() =>
+              snapshots()
+                .then((ids) => {
+                  set(ids);
+                  message("Archive refreshed.");
+                })
+                .catch(() => message("PostgreSQL unavailable."))
+            }
+          >
+            Refresh list
+          </button>
           {list.map((id) => (
-            <button
-              key={id}
-              onClick={async () => {
-                if (
-                  !confirm(
-                    "Load this snapshot in place of the current tab? Unsaved work will be lost.",
+            <div key={id}>
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    !confirm(
+                      "Load this snapshot in place of the current tab? Unsaved work will be lost.",
+                    )
                   )
-                )
-                  return;
-                try {
-                  load(await restore(id));
-                } catch {
-                  message("Could not open snapshot.");
-                }
-              }}
-            >
-              {id}
-            </button>
+                    return;
+                  wait(true);
+                  try {
+                    load(await restore(id));
+                  } catch {
+                    message("Could not open snapshot.");
+                  } finally {
+                    wait(false);
+                  }
+                }}
+              >
+                Open {id}
+              </button>
+            </div>
           ))}
+        </details>
+        <details open={legacy.length > 0}>
+          <summary>Copy existing data to PostgreSQL</summary>
+          <p>
+            Browser copies stay intact. Repeating a copy of the same snapshot is
+            safe. Open the resulting server snapshot to verify it.
+          </p>
+          {!legacy.length && (
+            <p>
+              No browser snapshots found here. Use the original browser,
+              profile, host and port, or select a full review JSON export.
+            </p>
+          )}
+          {legacy.map((id) => (
+            <div key={id}>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  persist(
+                    () => copyBrowserSnapshot(id),
+                    "Copied browser snapshot to",
+                  )
+                }
+              >
+                Copy {id}
+              </button>
+            </div>
+          ))}
+          <label>
+            Copy a full review JSON export, including feedback
+            <input
+              type="file"
+              disabled={busy}
+              accept=".json,application/json"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file)
+                  void persist(async () => {
+                    let data: Snapshot;
+                    try {
+                      data = fromExport(JSON.parse(await file.text()));
+                    } catch {
+                      throw Error("Select a valid full review JSON export.");
+                    }
+                    return archive(data, "review-export");
+                  }, "Copied review to");
+              }}
+            />
+          </label>
         </details>
       </div>
       <h2>Vult-Exi Aviation · Historical research report</h2>

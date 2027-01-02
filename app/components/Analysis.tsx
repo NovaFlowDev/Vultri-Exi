@@ -273,7 +273,7 @@ function Evidence({
               Notes
               <textarea name="note" rows={5} maxLength={1600} defaultValue={decision?.note} />
             </label>
-            <p>Applies only to these report IDs. Export before refreshing or replacing data.</p>
+            <p>Applies only to these report IDs. Check the PostgreSQL save status before closing.</p>
             <button className="primary">Save assessment</button>
           </form>
         </Modal>
