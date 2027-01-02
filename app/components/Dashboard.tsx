@@ -41,7 +41,7 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
       <div className="overview" role="region" aria-label="Fleet overview panels" tabIndex={0}>
         <section className="panel">
           <header className="line">
-            <h2>Recurring defect candidates</h2>
+            <h2>Similar descriptions</h2>
             <button className="link" onClick={() => go("recurring")}>
               View all <Icon name="arrow" size={16} />
             </button>
@@ -90,7 +90,7 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
           </p>
         </section>
 
-        <section className="panel profile">
+        {tail?<section className="panel profile">
           <header className="line">
             <h2>Aircraft overview</h2>
             <Aircraft tails={tails} tail={tail} set={select} />
@@ -113,7 +113,7 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
               Open aircraft history <Icon name="arrow" />
             </button>
           </div>
-        </section>
+        </section>:<section className="panel lab">No identified aircraft in this dataset.</section>}
 
         <section className="panel">
           <header className="line">

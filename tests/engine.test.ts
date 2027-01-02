@@ -177,3 +177,10 @@ test("graph edges cite source and cannot attach anonymous aircraft",()=>{
  assert.ok(links.every(x=>x.source===r.report_id&&!x.to.startsWith("Aircraft")))
  assert.ok(links.some(x=>x.to.startsWith("History")))
 })
+import {summarize} from "../lib/aviation/analytics"
+test("analytics excludes anonymous history and synopsis index",()=>{
+ const r=readReports("ACN: 123456\nSynopsis\nReport Narratives\nACN: 123456\nLH pump leak","ASRS","set","real")
+ assert.equal(r.records.length,1)
+ assert.equal(summarize(r.records).intervals.length,0)
+ assert.equal(summarize(r.records).anomalies,null)
+})

@@ -7,6 +7,7 @@ import { version } from "../../lib/aviation/model";
 import Investigation from "./Investigation";
 import Research from "./Research";
 import Graph from "./Graph";
+import Analytics from "./Analytics";
 import Brand from "./Brand";
 import Dashboard from "./Dashboard";
 import AnalysisView from "./Analysis";
@@ -74,7 +75,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
       const group = added
         ? analyzeDataset(next, range).groups.find((g) => g.items.some((r) => r.report_id === added))
         : undefined;
-      go("analysis", { group });
+      go(added?"analysis":"reports", { group });
       notify(count(next.records.length, "report") + " loaded");
     } else {
       go("dashboard");
@@ -207,7 +208,8 @@ export default function Workspace({ demo }: { demo: Dataset }) {
             />
           )}
           {view === "fleet" && <Fleet key={days} {...{ analysis, go }} />}
-          {(view === "history" || view === "reports") && (
+          {view==="history"&&!tails.length&&<p>No identified aircraft history.</p>}
+          {((view === "history" && tails.length>0) || view === "reports") && (
             <ReportLog
               key={view + days + (page.ata ?? "") + (page.aircraft ?? "")}
               {...{ analysis, go, tails }}
@@ -218,6 +220,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
           {(view==="investigate"||view==="explain")&&<Investigation key={days} records={analysis.reports} initial={page.pair}/>}
           {view==="search" && <Research key={days} records={analysis.reports} open={pair=>go("investigate",{pair})}/>}
           {view==="graph" && <Graph key={days} records={analysis.reports} open={id=>go("investigate",{pair:[id]})}/>}
+          {view==="analytics" && <Analytics records={analysis.reports} open={pair=>go("investigate",{pair})}/>}
           {view === "settings" && (
             <section className="panel settings">
               <h2>Session data</h2>

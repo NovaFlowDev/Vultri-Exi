@@ -51,7 +51,7 @@ export function ReportLog({
               <tr key={r.report_id}>
                 <td>
                   {date(r.date, true)}
-                  <small className="mono">{r.report_id}</small>
+                  <small className="mono">{r.report_id}</small><small>{r.source} / {r.type}</small><button className="link" onClick={()=>go("investigate",{pair:[r.report_id]})}>Investigate</button>
                 </td>
                 <td data-label="Aircraft">
                   <span className="tail">{r.aircraft}</span>

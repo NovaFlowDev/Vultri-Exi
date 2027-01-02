@@ -14,6 +14,7 @@ export const sections = {
   reports: "Maintenance Records",
   search:"Semantic Search",
   graph:"Knowledge Graph",
+  analytics:"Analytics",
   settings: "Settings",
 };
 export type View = keyof typeof sections;

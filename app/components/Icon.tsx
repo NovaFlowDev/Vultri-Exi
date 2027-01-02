@@ -1,4 +1,5 @@
 const paths = {
+  analytics:"M3 3v18h18M6 16l4-5 4 2 6-8",
   graph:"M4 6h5v5H4zM15 3h5v5h-5zM12 16h5v5h-5zM9 8l6-3M7 11l5 6M17 8l-2 8",
   investigate:"M3 4h18v16H3zM12 4v16", explain:"M4 5h16M4 12h10M4 19h14",
   dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
