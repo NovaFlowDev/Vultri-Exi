@@ -149,3 +149,16 @@ test("only strict predecessors participate in rank fusion",()=>{
  assert.equal(h[0].i,1)
  assert.equal(h[0].rrf,2/61)
 })
+import {compare} from "../lib/aviation/pairs"
+test("pair precedence, missing evidence and calendar boundary",()=>{
+ const old={...normalize([a]).records[0],date:"2025-01-01",component:"pump",description:"LH pump leak",action:"Replaced pump",source:"test",event_id:"X"}
+ const now={...old,date:"2025-01-31",report_id:"NEW",event_id:""}
+ assert.equal(compare(old,now).label,"potentially recurring")
+ assert.equal(compare(old,{...now,date:"2025-02-01"}).abstain,true)
+ assert.equal(compare({...old,status:"open"},now).label,"continuing")
+ assert.equal(compare(old,{...now,description:"LH no leak"}).label,"unrelated")
+ assert.equal(compare(old,{...now,description:"RH leak"}).label,"unrelated")
+ assert.equal(compare(old,{...now,description:"no leak"}).abstain,true)
+ assert.equal(compare(old,{...now,event_id:"X",description:"no leak"}).label,"duplicate")
+ assert.throws(()=>compare(now,old))
+})
