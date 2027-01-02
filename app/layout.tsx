@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import "./workstation.css";
+import "./styles/workstation.css";
+import "./styles/panels.css";
+import "./styles/responsive.css";
 
 export const metadata: Metadata = {
   title: "Vult-Exi — AI Aviation Maintenance Intelligence",
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">{children}</body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

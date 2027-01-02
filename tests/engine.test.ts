@@ -5,78 +5,122 @@ import { csv, analyze, normalize, fields } from "../lib/aviation/engine";
 import { classify } from "../lib/aviation/model";
 
 const data = csv(readFileSync("public/synthetic-reports.csv", "utf8"));
-const a=data[0], b=data[3];
+const a = data[0],
+  b = data[3];
 
-test('default 30-day demo remains reproducible',()=>{
-  const result=analyze(data);
-  assert.equal(data.length,25);
-  assert.equal(new Set(data.map(r => r.aircraft)).size, 5);
-  assert.equal(result.reports.length,21);
-  assert.equal(result.groups.filter(g=>g.kind==='repeat').length,4);
-  assert.equal(result.fleet.length,4);
-  assert.equal(result.groups[0].aircraft,'VX-204');
-  assert.equal(result.groups[0].span,16);
-  assert.equal(result.groups[0].dates.length,4);
-  assert.equal(result.groups.flatMap(g=>g.items).length,21);
+test("default 30-day demo remains reproducible", () => {
+  const result = analyze(data);
+  assert.equal(data.length, 25);
+  assert.equal(new Set(data.map((r) => r.aircraft)).size, 5);
+  assert.equal(result.reports.length, 21);
+  assert.equal(result.groups.filter((g) => g.kind === "repeat").length, 4);
+  assert.equal(result.fleet.length, 4);
+  assert.equal(result.groups[0].aircraft, "VX-204");
+  assert.equal(result.groups[0].span, 16);
+  assert.equal(result.groups[0].dates.length, 4);
+  assert.equal(result.groups.flatMap((g) => g.items).length, 21);
 });
-test('six synthetic symptom types, no outside provider',()=>{
-  for(const [phrase,label] of [
-    ['readout intermittently blanks','Intermittent signal'],['fluid leak at hose','Fluid leak'],
-    ['loud squealing noise','Abnormal noise'],['loose hinge','Loose fitting'],
-    ['small dent on panel','Surface damage'],['selector jammed','Unresponsive control']
-  ])assert.equal(classify(phrase).family,label,phrase);
+test("six synthetic symptom types, no outside provider", () => {
+  for (const [phrase, label] of [
+    ["readout intermittently blanks", "Intermittent signal"],
+    ["fluid leak at hose", "Fluid leak"],
+    ["loud squealing noise", "Abnormal noise"],
+    ["loose hinge", "Loose fitting"],
+    ["small dent on panel", "Surface damage"],
+    ["selector jammed", "Unresponsive control"],
+  ])
+    assert.equal(classify(phrase).family, label, phrase);
 });
-test('negation, normal checks, uncertain, and mixed wording stay separate',()=>{
-  for(const text of ['no flicker detected','routine ground check','normal operation','temperature display',
-      'loose screw and loud rattle','previous leak resolved','flickers and buzzing noise'])assert.equal(classify(text).family,null,text);
-  assert.equal(analyze([a,b].map(r=>({...r,description:'No leak'}))).groups.length,2);
+test("negation, normal checks, uncertain, and mixed wording stay separate", () => {
+  for (const text of [
+    "no flicker detected",
+    "routine ground check",
+    "normal operation",
+    "temperature display",
+    "loose screw and loud rattle",
+    "previous leak resolved",
+    "flickers and buzzing noise",
+  ])
+    assert.equal(classify(text).family, null, text);
+  assert.equal(analyze([a, b].map((r) => ({ ...r, description: "No leak" }))).groups.length, 2);
 });
-test('unknown reports never disappear from results',()=>{
-  const result=analyze([{...a,description:'unrecognized terminology'}]);
-  assert.equal(result.groups[0].kind,'manual');
-  assert.equal(result.groups[0].items.length,1);
+test("unknown reports never disappear from results", () => {
+  const result = analyze([{ ...a, description: "unrecognized terminology" }]);
+  assert.equal(result.groups[0].kind, "manual");
+  assert.equal(result.groups[0].items.length, 1);
 });
-test('action notes do not influence prediction',()=>{
-  assert.equal(analyze([{...a,action:'leaking fluid'}]).reports[0].family,'Intermittent signal');
+test("action notes do not influence prediction", () => {
+  assert.equal(analyze([{ ...a, action: "leaking fluid" }]).reports[0].family, "Intermittent signal");
 });
-test('same aircraft, component, ATA and symptom required',()=>{
-  for(const change of [{aircraft:'TEST-8'},{component:'Right display'},{ata:'49'},{description:'loose mounting fastener'}]){
-    assert.equal(analyze([a,{...b,...change}]).groups.length,2);
+test("same aircraft, component, ATA and symptom required", () => {
+  for (const change of [
+    { aircraft: "TEST-8" },
+    { component: "Right display" },
+    { ata: "49" },
+    { description: "loose mounting fastener" },
+  ]) {
+    assert.equal(analyze([a, { ...b, ...change }]).groups.length, 2);
   }
-  assert.equal(analyze([a,{...b,component:'cabin  TEMPERATURE display'}]).groups.length,1);
+  assert.equal(analyze([a, { ...b, component: "cabin  TEMPERATURE display" }]).groups.length, 1);
 });
-test('one day with multiple report IDs is not counted as a repeat',()=>{
-  const g=analyze([a,{...b,date:a.date}]).groups[0];
-  assert.equal(g.items.length,2);assert.equal(g.kind,'single');
+test("one day with multiple report IDs is not counted as a repeat", () => {
+  const g = analyze([a, { ...b, date: a.date }]).groups[0];
+  assert.equal(g.items.length, 2);
+  assert.equal(g.kind, "single");
 });
-test('duplicate ID collapses with warning, conflicting IDs block import',()=>{
-  assert.equal(analyze([a,a]).reports.length,1);
-  assert.equal(analyze([a,a]).warnings.length,1);
-  assert.throws(()=>normalize([a,{...a,date:'2026-05-30'}]),/Conflicting/);
+test("duplicate ID collapses with warning, conflicting IDs block import", () => {
+  assert.equal(analyze([a, a]).reports.length, 1);
+  assert.equal(analyze([a, a]).warnings.length, 1);
+  assert.throws(() => normalize([a, { ...a, date: "2026-05-30" }]), /Conflicting/);
 });
-test('real dates, leap years, string fields and chapter format',()=>{
-  for(const change of [{date:'2026-02-29'},{date:'2026-18-17'},{report_id:'<a>'},{ata:25},{ata:'3'},
-      {aircraft:''},{description:' '},{component:'a'.repeat(111)}])assert.throws(()=>analyze([{...a,...change}]));
-  assert.equal(analyze([{...a,date:'2024-02-29'}]).reports.length,1);
+test("real dates, leap years, string fields and chapter format", () => {
+  for (const change of [
+    { date: "2026-02-29" },
+    { date: "2026-18-17" },
+    { report_id: "<a>" },
+    { ata: 25 },
+    { ata: "3" },
+    { aircraft: "" },
+    { description: " " },
+    { component: "a".repeat(111) },
+  ])
+    assert.throws(() => analyze([{ ...a, ...change }]));
+  assert.equal(analyze([{ ...a, date: "2024-02-29" }]).reports.length, 1);
 });
-test('time windows apply inclusive calendar days ending on newest report',()=>{
-  const result=analyze([a,{...b,date:'2026-06-24'}, {...data[4],date:'2026-06-23'}],7);
-  assert.equal(result.start,'2026-06-24');assert.equal(result.reports.length,2);
-  assert.equal(analyze(data,0).reports.length,25);
-  assert.equal(analyze(data,90).reports.length,25);
-  assert.throws(()=>analyze(data,-1));
-  assert.deepEqual(analyze([...data].reverse()),analyze(data));
+test("time windows apply inclusive calendar days ending on newest report", () => {
+  const result = analyze([a, { ...b, date: "2026-06-24" }, { ...data[4], date: "2026-06-23" }], 7);
+  assert.equal(result.start, "2026-06-24");
+  assert.equal(result.reports.length, 2);
+  assert.equal(analyze(data, 0).reports.length, 25);
+  assert.equal(analyze(data, 90).reports.length, 25);
+  assert.throws(() => analyze(data, -1));
+  assert.deepEqual(analyze([...data].reverse()), analyze(data));
 });
-test('quoted CSV with embedded newlines, commas, double quotes, BOM and optional action',()=>{
-  const line='\uFEFF'+fields.slice(0,6).join(',')+'\r\nR1,2026-06-02,VX-1,21,display,"flickers, ""intermittently""\r\nonsite"';
-  assert.equal(analyze(csv(line)).reports[0].description,'flickers, "intermittently"\nonsite');
+test("quoted CSV with embedded newlines, commas, double quotes, BOM and optional action", () => {
+  const line =
+    "\uFEFF" +
+    fields.slice(0, 6).join(",") +
+    '\r\nR1,2026-06-02,VX-1,21,display,"flickers, ""intermittently""\r\nonsite"';
+  assert.equal(analyze(csv(line)).reports[0].description, 'flickers, "intermittently"\nonsite');
 });
-test('rejects partial, empty, oversized or malformed files',()=>{
-  for(const text of ['','a,b,c',fields.join(',')+'\n1,2',fields.join(',')+'\n"open',fields.join(',')+'\n"ab"x', 'a'.repeat(2000001)]) assert.throws(()=>analyze(csv(text)));
-  assert.throws(()=>analyze(new Array(5001).fill(a)));
+test("rejects partial, empty, oversized or malformed files", () => {
+  for (const text of [
+    "",
+    "a,b,c",
+    fields.join(",") + "\n1,2",
+    fields.join(",") + '\n"open',
+    fields.join(",") + '\n"ab"x',
+    "a".repeat(2000001),
+  ])
+    assert.throws(() => analyze(csv(text)));
+  assert.throws(() => analyze(new Array(5001).fill(a)));
 });
-test('fleet comparison keeps tail evidence separate',()=>{
-  const result=analyze([a,{...b,aircraft:'VX-111'}]);
-  assert.equal(result.fleet.length,1);assert.equal(result.fleet[0].tails.length,2);
-  assert.equal(result.groups.every(g=>g.kind==='single'),true);
+test("fleet comparison keeps tail evidence separate", () => {
+  const result = analyze([a, { ...b, aircraft: "VX-111" }]);
+  assert.equal(result.fleet.length, 1);
+  assert.equal(result.fleet[0].tails.length, 2);
+  assert.equal(
+    result.groups.every((g) => g.kind === "single"),
+    true,
+  );
 });

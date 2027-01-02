@@ -1,0 +1,236 @@
+/* Shared controls and the navigation shell. Palette variables live in globals.css. */
+.workstation {
+  --pad: clamp(14px, 1.5vw, 26px);
+  --gap: clamp(8px, 1.25dvh, 13px);
+  --cell: clamp(5px, 1.4dvh - 5px, 9px);
+  --radius: 9px;
+  --rule: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 222px minmax(0, 1fr);
+  min-height: 100dvh;
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  accent-color: var(--link);
+}
+
+.workstation svg { flex: none; }
+.workstation :where(button, input, textarea, select) {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.workstation :where(button, select, summary, input[type=file]) { cursor: pointer; }
+.workstation button, .workstation .link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.workstation button:hover { background: var(--highlight); border-color: var(--blue); }
+.workstation button:disabled { opacity: .65; cursor: progress; }
+.workstation :focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.workstation :is(.sidebar, .evidence > .inset, .profile header) :focus-visible,
+.workstation .primary:focus-visible {
+  outline-color: var(--orange);
+  outline-offset: -3px;
+}
+.workstation .primary { background: var(--link); color: white; border-color: var(--link); }
+.workstation .primary:hover { background: var(--navy); border-color: var(--navy); }
+.workstation .primary[aria-pressed=true] {
+  color: var(--warning-ink);
+  background: var(--warning-bg);
+  border-color: var(--gold);
+}
+.workstation :where(.link, .row-link, nav button, .metric, .bars button) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.workstation .link, .workstation summary { color: var(--link); padding-block: 4px; }
+.workstation .link:hover, .workstation summary:hover, .workstation .row-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+}
+.workstation :where(.muted, p, small, footer) { color: var(--muted); }
+.workstation small { display: block; font-size: 12px; }
+.workstation :is(.mono, code, .tail, .aircraft-select) {
+  font-family: ui-monospace, Consolas, monospace;
+  letter-spacing: .015em;
+}
+.workstation h1 {
+  color: var(--ocean);
+  font-size: clamp(22px, 1.75vw, 28px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -.035em;
+}
+.workstation h2 { color: var(--navy); font-size: 16px; line-height: 1.25; font-weight: 650; letter-spacing: -.02em; }
+.workstation :is(.line, .topbar, .range, .tools, .review-bar) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.workstation .line { justify-content: space-between; }
+.workstation .mobile { display: none; }
+.workstation .skip {
+  position: absolute;
+  top: -80px;
+  left: 10px;
+  padding: 10px;
+  z-index: 20;
+  background: var(--panel);
+}
+.workstation .skip:focus { top: 8px; }
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 0 10px 12px;
+  overflow-y: auto;
+  background: var(--ocean);
+  color: white;
+}
+.sidebar > .line { min-height: 50px; padding-inline: 10px; border-bottom: 1px solid var(--steel); }
+.sidebar nav { margin-block: 10px; display: grid; gap: 3px; }
+.workstation nav button {
+  justify-content: flex-start;
+  padding: 9px 10px;
+  gap: 10px;
+  color: var(--faint);
+  font-weight: 500;
+}
+.workstation nav button svg { color: color-mix(in srgb, var(--sky) 42%, white); }
+.workstation nav button:hover { background: var(--navy); }
+.workstation nav button[aria-current] {
+  background: var(--steel);
+  color: white;
+  font-weight: 650;
+  box-shadow: inset 3px 0 var(--orange);
+}
+.workstation nav button[aria-current] svg, .side-note svg { color: var(--orange); }
+.workstation nav button:last-child { margin-top: 8px; }
+.workstation nav b {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--ocean);
+  background: var(--gold);
+  font-size: 11px;
+}
+.side-note { margin: auto 8px 0; border-top: 1px solid var(--steel); padding-top: 10px; font-size: 12px; }
+.side-note strong, .range span, .dataset, .identity { display: flex; align-items: center; gap: 7px; }
+.side-note p { color: var(--line); margin-top: 5px; }
+.topbar {
+  padding: 7px var(--pad);
+  min-height: 50px;
+  border-bottom: var(--rule);
+  background: var(--panel);
+}
+.topbar > span { margin-right: auto; font-size: 14px; font-weight: 650; color: var(--navy); }
+.topbar button:not(.primary) { color: var(--link); }
+.dataset {
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--highlight);
+  color: var(--link);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dataset::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+.dataset.imported { color: var(--reviewed-ink); background: var(--reviewed-bg); }
+.dataset.imported::before { background: var(--green); }
+.workspace-body { min-width: 0; min-height: 0; }
+.workstation main { min-width: 0; width: 100%; max-width: 1580px; margin-inline: auto; padding: var(--gap) var(--pad) 7px; }
+.workstation footer { margin-top: var(--gap); font-size: 12px; }
+.page-title { margin-bottom: var(--gap); }
+.range { font-size: 13px; }
+.range span { color: var(--steel); font-weight: 500; }
+.range select { color: var(--navy); font-weight: 600; }
+.workstation .search { position: relative; min-width: 0; flex: 1 1 235px; }
+.search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--secondary); }
+.workstation .search input { padding-left: 34px; width: 100%; }
+.workstation input::placeholder { color: var(--muted); opacity: 1; }
+.tools select, .tools input { font-size: 13px; }
+.tools .filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.workstation .filters button { padding: 5px 8px; color: var(--steel); font-size: 12px; border-color: var(--line); }
+.workstation .filters button[aria-pressed=true] { color: white; border-color: var(--link); background: var(--link); }
+.workstation .filters button[aria-pressed=true]:focus-visible { outline-color: var(--orange); }
+.tools > small { color: var(--steel); font-weight: 600; }
+.workstation .empty { text-align: center; padding: 22px 14px; }
+.workstation .hint { margin-bottom: var(--gap); font-size: 13px; }
+.workstation .amber, .workstation .warning { color: var(--warning-ink); }
+.workstation .warning {
+  align-self: flex-start;
+  margin-bottom: var(--gap);
+  border-color: var(--warning);
+  background: var(--warning-bg);
+}
+.workstation [role=alert] {
+  padding: 8px 12px;
+  color: var(--error-ink);
+  border-left: 3px solid var(--red);
+  background: color-mix(in srgb, var(--red) 9%, white);
+}
+.workstation main > [role=alert] { margin-bottom: var(--gap); }
+
+.workstation dialog {
+  width: min(540px, 94vw);
+  max-height: 90dvh;
+  margin: auto;
+  padding: 20px;
+  overflow: auto;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 16px 50px #102c3d30;
+}
+.workstation dialog::backdrop { background: #102c3d91; }
+.workstation dialog header { margin-bottom: 12px; padding-bottom: 10px; border-bottom: var(--rule); flex-wrap: nowrap; }
+.workstation dialog header button { padding: 6px; color: var(--steel); }
+.workstation dialog > p { margin-block: 10px; }
+.workstation form { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.workstation form label { display: grid; gap: 5px; min-width: 0; font-weight: 550; }
+.workstation form :is(input,textarea,select) { font-weight: 400; }
+.workstation input::file-selector-button { margin-right: 12px; color: var(--link); cursor: pointer; font-weight: 650; }
+.workstation textarea { resize: vertical; }
+.workstation .fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.fields label:nth-child(n+5) { grid-column: 1/-1; }
+.workstation .terms { padding-block: 8px; }
+.workstation .terms code { margin: 5px 5px 0 0; }
+.workstation .settings { padding: 16px; max-width: 920px; }
+.settings p { margin: 8px 0; }
+.settings h2:not(:first-child) { padding-top: 12px; border-top: var(--rule); margin-top: 14px; }
+.settings h2:first-child { color: var(--steel); }
+.toast:not(:empty) {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ocean);
+  color: white;
+  padding: 10px 18px;
+  border-left: 4px solid var(--green);
+  border-radius: 6px;
+  box-shadow: 0 4px 18px #102c3d24;
+  max-width: 90%;
+  z-index: 10;
+  pointer-events: none;
+}

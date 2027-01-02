@@ -1,5 +1,44 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+  --navy: #17394C;
+  --ocean: #102C3D;
+  --steel: #315D75;
+  --sky: #43A6D5;
+  --orange: #F28B57;
+  --gold: #E9B44C;
+  --copper: #C77B52;
+  --green: #239B78;
+  --warning: var(--gold);
+  --red: #D95757;
+  --blue: #438BC4;
+  --purple: #8272C5;
+  --bg: #F7F9FA;
+  --panel: #FFFFFF;
+  --faint: #EAF0F3;
+  --line: #DCE3E7;
+  --text: #263B49;
+  --secondary: #657783;
+
+  /* Darker foregrounds keep small labels legible on pale surfaces. */
+  --muted: color-mix(in srgb, var(--secondary) 80%, var(--text));
+  --link: color-mix(in srgb, var(--blue) 55%, var(--ocean));
+  --control: color-mix(in srgb, var(--secondary) 40%, var(--line));
+  --highlight: color-mix(in srgb, var(--sky) 10%, white);
+  --tail-ink: #943F16;
+  --tail-bg: color-mix(in srgb, var(--orange) 15%, white);
+  --warning-ink: #79500A;
+  --warning-bg: color-mix(in srgb, var(--gold) 17%, white);
+  --reviewed-ink: #10644F;
+  --reviewed-bg: color-mix(in srgb, var(--green) 11%, white);
+  --error-ink: #9A3131;
+  --model-ink: #594892;
+  --model-bg: color-mix(in srgb, var(--purple) 11%, white);
+}
+
 body {
+  background: var(--bg);
+  color: var(--text);
   font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
 }

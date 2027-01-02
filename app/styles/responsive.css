@@ -1,0 +1,183 @@
+/* Keep the shell in the viewport. The toolbar, notices and footer reserve
+   their actual height, including any wrapped lines. */
+@media (min-width: 901px) {
+  .workstation {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: minmax(0,1fr);
+  }
+  .workspace-body {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto minmax(0,1fr);
+  }
+  .workstation main { min-height: 0; overflow-y: auto; }
+}
+
+/* In short windows let main scroll as one document. Otherwise keep filters
+   in reach and let just the results or overview use the remaining space. */
+@media (min-width: 901px) and (min-height: 500px) {
+  .workstation main { display: flex; flex-direction: column; }
+  .workstation main > * { flex: none; }
+  .workstation main > :is(.overview, .settings) {
+    flex: 0 1 auto;
+    min-height: 160px;
+    overflow-y: auto;
+  }
+  .overview { grid-auto-rows: max-content; align-content: start; }
+  .workstation main > :is(.records-panel, .split) { flex: 1 1 0; min-height: 220px; }
+  .split { grid-template-rows: minmax(0,1fr); align-items: stretch; }
+  .split > div { min-height: 0; }
+  .split > div > :is(.evidence, .empty) { max-height: 100%; overflow-y: auto; }
+  .records-panel { display: flex; flex-direction: column; min-height: 0; }
+  .records-panel > .tools { flex: none; padding-block: 7px; }
+  .records-panel > :is(.table-scroll, .group-list, .fleet-list) {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .records-panel > .table-scroll { scroll-padding-top: 2.5rem; }
+  .split .tools .search { flex-basis: 168px; }
+  .split .tools .filters { flex-basis: 100%; }
+}
+
+@media (max-width: 1220px) {
+  .workstation { grid-template-columns: 215px minmax(0,1fr); }
+  .sidebar { padding-inline: 9px; }
+  .workstation nav button { padding-inline: 9px; }
+  .overview { grid-template-columns: minmax(0,1.6fr) minmax(280px,1fr); }
+  .workstation .metric { padding-inline: 9px; gap: 8px; }
+  .metric-icon { width: 28px; height: 28px; }
+  .topbar > span { font-size: 13px; }
+  .workstation td, .workstation th { padding-inline: 7px; }
+  .workstation .overview :is(th,td) { padding-inline: 6px; }
+}
+
+@media (max-width: 1100px) {
+  .workstation { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .sidebar { position: relative; height: auto; overflow: visible; padding: 0 var(--pad); }
+  .sidebar > .line { min-height: 48px; padding: 0; border: 0; }
+  .side-note, .sidebar nav, .topbar > span { display: none; }
+  .workstation .mobile {
+    display: inline-flex;
+    padding: 7px;
+    color: white;
+    border-color: var(--steel);
+    background: var(--navy);
+  }
+  .workstation .mobile:hover { background: var(--steel); }
+  .sidebar nav[data-open=true] {
+    display: grid;
+    position: absolute;
+    z-index: 5;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    padding: 10px;
+    margin: 0;
+    background: var(--ocean);
+    box-shadow: 0 10px 28px #102c3d30;
+  }
+  .workstation nav button:last-child { margin-top: 0; }
+  .topbar { min-height: 0; padding-block: 5px; }
+  .topbar .dataset { margin-right: auto; }
+}
+
+@media (min-width: 901px) and (max-height: 740px) {
+  .workstation { --gap: 7px; --cell: 4px; }
+  .topbar, .sidebar > .line { min-height: 44px; }
+  .topbar { padding-block: 5px; }
+  .workstation .metric { padding-block: 6px; }
+  .metric-body strong { font-size: 23px; margin-top: 1px; }
+  .panel > header { min-height: 34px; }
+  .drawing canvas { height: 12dvh; }
+  .workstation .overview .bars button, .workstation .overview .link { padding-block: 2px; }
+  .workstation .overview p { font-size: 12px; }
+  .workstation .group-list button { padding-block: 6px; }
+  .workstation nav button { padding-block: 7px; }
+}
+
+@media (max-width: 900px) {
+  .workstation { display: block; --gap: 12px; --cell: 8px; }
+  .workstation :where(input, textarea, select, button:not(.link, .metric, .row-link)) { padding: 9px 12px; }
+  .workstation nav button { padding-block: 12px; }
+  .workstation .bars button, .workstation .pattern .bars button { padding-block: 8px; }
+  .overview, .split { grid-template-columns: minmax(0,1fr); }
+  .group-list { max-height: min(300px,45dvh); overflow-y: auto; }
+  .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .drawing canvas { height: 150px; }
+  .pattern { grid-template-columns: minmax(0,1fr); gap: 8px; }
+}
+
+/* Label stacked values and keep the table headings available to screen readers. */
+@media (max-width: 760px) {
+  .report-log, .report-log tbody { display: block; }
+  .report-log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .report-log tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 7px 12px;
+    padding: 12px 14px;
+    border-bottom: var(--rule);
+  }
+  .workstation .report-log tr td { display: block; padding: 0; border: 0; min-width: 0; }
+  .report-log td:nth-child(n+3) { grid-column: 1/-1; }
+  .report-log td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .workstation .report-log summary, .workstation .report-log .link { padding-block: 5px; }
+}
+
+@media (max-width: 620px) {
+  .workstation { --pad: 12px; --gap: 10px; font-size: 13px; }
+  .workstation .topbar { gap: 6px; }
+  .workstation .topbar button { font-size: 12px; padding: 9px 8px; gap: 4px; }
+  .workstation .dataset { font-size: 11px; padding: 5px 7px; gap: 4px; }
+  .workstation .page-title { align-items: flex-start; flex-direction: column; }
+  .workstation .range { width: 100%; justify-content: space-between; }
+  .range button { order: 1; }
+  .workstation .metric { padding: 10px; }
+  .metric-body small { display: block; }
+  .metric-body strong { margin: 4px 0 2px; }
+  .panel > header, .workstation .inset, .review-bar, .pattern { padding: 10px 12px; }
+  .workstation .evidence h2 { font-size: 19px; }
+  .repeat-table, .repeat-table tbody { display: block; }
+  .repeat-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .repeat-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(68px,24%) minmax(0,1fr) 52px;
+    gap: 6px 9px;
+    padding: 10px 12px;
+    border-bottom: var(--rule);
+  }
+  .workstation .overview .repeat-table td { display: block; min-width: 0; padding: 0; border: 0; }
+  .repeat-table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); font-size: 12px; }
+  .repeat-table td:nth-child(3)::before { display: block; }
+  .repeat-table td:last-child { grid-column: 2/-1; }
+  .timeline article { padding: 12px; grid-template-columns: 86px minmax(0,1fr); gap: 8px; }
+  .workstation dialog { padding: 16px; }
+  .workstation input, .workstation textarea { font-size: 16px; }
+  .workstation .review-bar div { flex-basis: 100%; }
+  .workstation .bars { padding: 8px 12px; }
+}
+
+@media (max-width: 460px) {
+  .workstation .metric, .workstation .fields { grid-template-columns: minmax(0,1fr); }
+  .metric-icon { display: none; }
+  .metric-body > span { font-size: 12px; }
+  .workstation .topbar { justify-content: space-between; }
+  .sidebar a { font-size: 20px; }
+  .sidebar a svg { width: 28px; }
+}
+
+@media (max-width: 365px) {
+  .workstation .topbar .dataset { flex-basis: 100%; justify-content: center; }
+  .workstation .metric { padding: 8px; }
+  .timeline article { grid-template-columns: minmax(0,1fr); }
+  .timeline article > div:first-child { display: flex; align-items: baseline; gap: 8px; }
+}

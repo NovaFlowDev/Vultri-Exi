@@ -31,8 +31,11 @@ async function readBody(request: Request) {
 export async function handleRequest(request: Request, operation: string) {
   if (!operations.includes(operation)) return error(404, "unknown_operation", "Unknown operation.");
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin)
-    return error(403, "origin", "Use the same origin.");
+  // Next can normalize the loopback name in request.url. Compare the origin
+  // with the actual Host header, retaining both scheme and port checks.
+  const url = new URL(request.url);
+  const host = request.headers.get("host") ?? url.host;
+  if (origin && origin !== url.protocol + "//" + host) return error(403, "origin", "Use the same origin.");
   const type = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (type !== "application/json") return error(415, "media_type", "Use application/json.");
   const tooLarge = () => error(413, "size", "Limit requests to 2 MB.");
@@ -42,7 +45,8 @@ export async function handleRequest(request: Request, operation: string) {
     const text = await readBody(request);
     if (text === null) return tooLarge();
     const parsed = JSON.parse(text);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return error(422, "input", "Expected a JSON object.");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      return error(422, "input", "Expected a JSON object.");
     body = parsed;
   } catch {
     return error(400, "json", "Expected UTF-8 JSON.");
@@ -58,22 +62,28 @@ export async function handleRequest(request: Request, operation: string) {
     const { start, end, days, warnings, model, notice, uniqueRecords } = result;
     const meta = { start, end, days, warnings, model, notice, uniqueRecords };
     switch (operation) {
-      case "recurring": return send({ ...meta, groups: result.groups.filter(g => g.kind === "repeat") });
-      case "fleet": return send({ ...meta, fleet: result.fleet });
+      case "recurring":
+        return send({ ...meta, groups: result.groups.filter((g) => g.kind === "repeat") });
+      case "fleet":
+        return send({ ...meta, fleet: result.fleet });
       case "history": {
         if (typeof body.aircraft !== "string" || !/^[a-z0-9][a-z0-9._/-]{0,47}$/i.test(body.aircraft.trim()))
           throw new ValidationError("Supply an aircraft identifier.");
         const aircraft = body.aircraft.trim().toUpperCase();
-        return send({ ...meta, aircraft, reports: result.reports.filter(r => r.aircraft === aircraft) });
+        return send({ ...meta, aircraft, reports: result.reports.filter((r) => r.aircraft === aircraft) });
       }
       case "export": {
         const data = normalize(input);
         const reviews = validateReviews(data, body.assessments);
         return Response.json(exportReview("imported", data, result, reviews), {
-          headers: { ...headers, "Content-Disposition": "attachment; filename=vult-exi-review-" + end + ".json" },
+          headers: {
+            ...headers,
+            "Content-Disposition": "attachment; filename=vult-exi-review-" + end + ".json",
+          },
         });
       }
-      default: return send(result);
+      default:
+        return send(result);
     }
   } catch (cause) {
     if (cause instanceof ValidationError) return error(422, "validation", cause.message);
