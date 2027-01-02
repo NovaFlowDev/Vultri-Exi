@@ -5,7 +5,12 @@ import Airframe from "./Airframe";
 import { Aircraft, count, date, type Navigate, type View } from "./common";
 import { Icon } from "./Icon";
 
-type Props = { analysis: Analysis; reviews: Reviews; go: Navigate; tails: string[] };
+type Props = {
+  analysis: Analysis;
+  reviews: Reviews;
+  go: Navigate;
+  tails: string[];
+};
 
 export default function Dashboard({ analysis, reviews, go, tails }: Props) {
   const [selected, select] = useState(tails[0]);
@@ -15,7 +20,12 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
   const unknown = groups.filter((g) => !g.family).length;
   const flagged = groups.filter((g) => reviews.get(groupId(g))?.flag).length;
   const metrics: [View, string, number, string][] = [
-    ["reports", "Reports in window", reports.length, "of " + analysis.uniqueRecords + " loaded"],
+    [
+      "reports",
+      "Reports in window",
+      reports.length,
+      "of " + analysis.uniqueRecords + " loaded",
+    ],
     ["history", "Aircraft", tails.length, "distinct identifiers"],
     ["recurring", "Repeat candidates", repeats.length, "on multiple dates"],
     ["fleet", "Fleet patterns", fleet.length, "across aircraft"],
@@ -28,8 +38,15 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
     <>
       <div className="metrics">
         {metrics.map(([view, title, number, text]) => (
-          <button className="panel metric" data-view={view} key={view} onClick={() => go(view)}>
-            <span className="metric-icon"><Icon name={view} size={19} /></span>
+          <button
+            className="panel metric"
+            data-view={view}
+            key={view}
+            onClick={() => go(view)}
+          >
+            <span className="metric-icon">
+              <Icon name={view} size={19} />
+            </span>
             <span className="metric-body">
               <span>{title}</span>
               <strong>{number}</strong>
@@ -38,7 +55,12 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
           </button>
         ))}
       </div>
-      <div className="overview" role="region" aria-label="Fleet overview panels" tabIndex={0}>
+      <div
+        className="overview"
+        role="region"
+        aria-label="Fleet overview panels"
+        tabIndex={0}
+      >
         <section className="panel">
           <header className="line">
             <h2>Similar descriptions</h2>
@@ -66,8 +88,13 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
                         <small>ATA {g.ata}</small>
                       </td>
                       <td>
-                        <button className="row-link" onClick={() => go("analysis", { group: g })}>
-                          {reviews.get(groupId(g))?.flag && <Icon name="review" size={14} />}
+                        <button
+                          className="row-link"
+                          onClick={() => go("analysis", { group: g })}
+                        >
+                          {reviews.get(groupId(g))?.flag && (
+                            <Icon name="review" size={14} />
+                          )}
                           {g.component}
                         </button>
                         <small className="inference">{g.family}</small>
@@ -86,34 +113,47 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
             <p className="empty">No repeat candidates in this window.</p>
           )}
           <p className="inset muted">
-            Matching wording on distinct dates suggests a pattern. Individual events may differ.
+            Matching wording on distinct dates suggests a pattern. Individual
+            events may differ.
           </p>
         </section>
 
-        {tail?<section className="panel profile">
-          <header className="line">
-            <h2>Aircraft overview</h2>
-            <Aircraft tails={tails} tail={tail} set={select} />
-          </header>
-          <div className="drawing">
-            <Airframe tail={tail} />
-            <small>Illustrative profile</small>
-          </div>
-          <div className="inset">
-            <div className="line">
-              <strong className="tail">{tail}</strong>
-              <span>{count(history.length, "report")}</span>
+        {tail ? (
+          <section className="panel profile">
+            <header className="line">
+              <h2>Aircraft overview</h2>
+              <Aircraft tails={tails} tail={tail} set={select} />
+            </header>
+            <div className="drawing">
+              <Airframe tail={tail} />
+              <small>Illustrative profile</small>
             </div>
-            <p>Latest entry · {date(history[0]?.date, true)}</p>
-            <p>
-              {count(aircraftGroups.filter((g) => g.kind === "repeat").length, "repeat candidate")} ·{" "}
-              {aircraftGroups.filter((g) => !g.family).length} unclassified
-            </p>
-            <button className="link" onClick={() => go("history", { aircraft: tail })}>
-              Open aircraft history <Icon name="arrow" />
-            </button>
-          </div>
-        </section>:<section className="panel lab">No identified aircraft in this dataset.</section>}
+            <div className="inset">
+              <div className="line">
+                <strong className="tail">{tail}</strong>
+                <span>{count(history.length, "report")}</span>
+              </div>
+              <p>Latest entry · {date(history[0]?.date, true)}</p>
+              <p>
+                {count(
+                  aircraftGroups.filter((g) => g.kind === "repeat").length,
+                  "repeat candidate",
+                )}{" "}
+                · {aircraftGroups.filter((g) => !g.family).length} unclassified
+              </p>
+              <button
+                className="link"
+                onClick={() => go("history", { aircraft: tail })}
+              >
+                Open aircraft history <Icon name="arrow" />
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section className="panel lab">
+            No identified aircraft in this dataset.
+          </section>
+        )}
 
         <section className="panel">
           <header className="line">
@@ -124,7 +164,10 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
             {[...chapters]
               .sort((a, b) => b[1] - a[1])
               .map(([chapter, n]) => (
-                <button key={chapter} onClick={() => go("reports", { ata: chapter })}>
+                <button
+                  key={chapter}
+                  onClick={() => go("reports", { ata: chapter })}
+                >
                   ATA {chapter}
                   <span>
                     <i style={{ width: (n / reports.length) * 100 + "%" }} />
@@ -146,7 +189,10 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
             <div className="line">
               Unclassified reports <b className="amber">{unknown}</b>
             </div>
-            <p>Flags reflect reviewer choices. A report may appear in both counts.</p>
+            <p>
+              Flags reflect reviewer choices. A report may appear in both
+              counts.
+            </p>
             <button className="link" onClick={() => go("review")}>
               Open review queue <Icon name="arrow" />
             </button>

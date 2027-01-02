@@ -79,7 +79,8 @@ const stop = new Set(
     " ",
   ),
 );
-const words = (text: string) => (text.toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !stop.has(w));
+const words = (text: string) =>
+  (text.toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !stop.has(w));
 const vocabulary = new Set<string>();
 const classes = Object.entries(training).map(([name, sentences]) => {
   const counts = new Map<string, number>();
@@ -91,7 +92,11 @@ const classes = Object.entries(training).map(([name, sentences]) => {
   return { name: name as Family, counts, total: tokens.length };
 });
 export function classify(text: string): Classification {
-  const unknown = (reason: string): Classification => ({ family: null, terms: [], reason });
+  const unknown = (reason: string): Classification => ({
+    family: null,
+    terms: [],
+    reason,
+  });
   if (
     /\b(no|none|without|negative|denies|not|never|cannot|couldn't|wasn't|isn't|didn't|unable|nil|normal|nff|absent|resolved|rectified|repaired|serviceable|satisfactory|history|historical|prior|previous|check only)\b/i.test(
       text,
@@ -104,11 +109,14 @@ export function classify(text: string): Classification {
       " ",
     ),
   );
-  if (!tokens.some((t) => !contextOnly.has(t))) return unknown("No recognized symptom wording");
+  if (!tokens.some((t) => !contextOnly.has(t)))
+    return unknown("No recognized symptom wording");
   const ranked = classes
     .map((c) => {
       const score = tokens.reduce(
-        (v, t) => v + Math.log((1 + (c.counts.get(t) || 0)) / (c.total + vocabulary.size)),
+        (v, t) =>
+          v +
+          Math.log((1 + (c.counts.get(t) || 0)) / (c.total + vocabulary.size)),
         0,
       );
       return { c, score };
@@ -119,10 +127,18 @@ export function classify(text: string): Classification {
   const weak = winner.score - ranked[1].score < Math.log(2.5);
   const mixed = ranked
     .slice(1)
-    .some(({ c }) => tokens.some((t) => !winner.c.counts.has(t) && (c.counts.get(t) || 0) >= 2));
+    .some(({ c }) =>
+      tokens.some(
+        (t) => !winner.c.counts.has(t) && (c.counts.get(t) || 0) >= 2,
+      ),
+    );
   if (weak || mixed || !terms.length) return unknown("Mixed or weak wording");
   return { family: winner.c.name, terms, reason: "Local text classifier" };
 }
 export const version = "synthetic-mnb-1.0";
 export type Family = keyof typeof training;
-export type Classification = { family: Family | null; terms: string[]; reason: string };
+export type Classification = {
+  family: Family | null;
+  terms: string[];
+  reason: string;
+};

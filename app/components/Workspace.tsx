@@ -1,43 +1,77 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { analyzeDataset, windows, type Dataset, type Days, type Group } from "../../lib/aviation/engine";
+import {
+  analyzeDataset,
+  windows,
+  type Dataset,
+  type Days,
+  type Group,
+} from "../../lib/aviation/engine";
 import { exportReview, groupId, type Reviews } from "../../lib/aviation/review";
 import { version } from "../../lib/aviation/model";
 import Investigation from "./Investigation";
 import Research from "./Research";
 import Graph from "./Graph";
 import Analytics from "./Analytics";
+import { ReviewPair, History } from "./Feedback";
+import type { Feedback } from "../../lib/aviation/archive";
+import Exports from "./Exports";
+import Comparison from "./Comparison";
 import Brand from "./Brand";
 import Dashboard from "./Dashboard";
 import AnalysisView from "./Analysis";
 import ImportReports from "./ImportReports";
 import { Fleet, ReportLog } from "./Records";
 import { Icon } from "./Icon";
-import { count, date, Modal, sections, type Navigate, type View } from "./common";
+import {
+  count,
+  date,
+  Modal,
+  sections,
+  type Navigate,
+  type View,
+} from "./common";
 
-type Page = {pair?:string[]; view: View; group?: Group; aircraft?: string; ata?: string };
+type Page = {
+  pair?: string[];
+  view: View;
+  group?: Group;
+  aircraft?: string;
+  ata?: string;
+};
 
 export default function Workspace({ demo }: { demo: Dataset }) {
   const [imported, setData] = useState<Dataset>();
+  const [workspace, identity] = useState("demo");
+  const [feedback, record] = useState<Feedback[]>([]);
+  const [audit, log] = useState<string[]>([]);
   const [revision, setRevision] = useState(0);
   const data = imported ?? demo;
   const [days, setDays] = useState<Days>(30);
   const [reviews, save] = useState<Reviews>(new Map());
   const [page, change] = useState<Page>({ view: "dashboard" });
   const [menu, toggle] = useState(false);
-  const [modal, show] = useState<"csv" | "report" | "restore" | "warnings" | null>(null);
+  const [modal, show] = useState<
+    "csv" | "report" | "restore" | "warnings" | null
+  >(null);
   const [message, notify] = useState("");
   const [error, fail] = useState("");
   const analysis = useMemo(() => analyzeDataset(data, days), [data, days]);
-  const tails = useMemo(() => [...new Set(analysis.reports.map((r) => r.aircraft).filter(Boolean))], [analysis]);
+  const tails = useMemo(
+    () => [...new Set(analysis.reports.map((r) => r.aircraft).filter(Boolean))],
+    [analysis],
+  );
   const { view } = page;
-  const flags = analysis.groups.filter((g) => reviews.get(groupId(g))?.flag).length;
+  const flags = analysis.groups.filter(
+    (g) => reviews.get(groupId(g))?.flag,
+  ).length;
 
   useEffect(() => {
     function readLocation() {
       const section = window.location.hash.slice(1);
-      const view = Object.keys(sections).find((key) => key === section) as View | undefined;
+      const view = Object.keys(sections).find((key) => key === section) as
+        View | undefined;
       change({ view: view ?? "dashboard" });
       toggle(false);
       show(null);
@@ -54,13 +88,23 @@ export default function Workspace({ demo }: { demo: Dataset }) {
   }, [message]);
 
   const go: Navigate = (view, options) => {
-    if (location.hash !== "#" + view) window.history.pushState(null, "", "#" + view);
+    if (location.hash !== "#" + view)
+      window.history.pushState(null, "", "#" + view);
     change({ view, ...options });
     toggle(false);
     window.scrollTo(0, 0);
   };
 
   function install(next?: Dataset, added?: string) {
+    if (!added || !imported) {
+      identity(next ? crypto.randomUUID() : "demo");
+      record([]);
+      log([
+        new Date().toISOString() +
+          " Loaded " +
+          (next?.records[0].source || "synthetic example"),
+      ]);
+    } else log((old) => [...old, new Date().toISOString() + " Added " + added]);
     const range = next ? 0 : 30;
     // Only manual appends to the current imported dataset retain previous assessments.
     if (!added || !imported) save(new Map());
@@ -73,9 +117,11 @@ export default function Workspace({ demo }: { demo: Dataset }) {
     setDays(range);
     if (next) {
       const group = added
-        ? analyzeDataset(next, range).groups.find((g) => g.items.some((r) => r.report_id === added))
+        ? analyzeDataset(next, range).groups.find((g) =>
+            g.items.some((r) => r.report_id === added),
+          )
         : undefined;
-      go(added?"analysis":"reports", { group });
+      go(added ? "analysis" : "reports", { group });
       notify(count(next.records.length, "report") + " loaded");
     } else {
       go("dashboard");
@@ -86,9 +132,22 @@ export default function Workspace({ demo }: { demo: Dataset }) {
   function download() {
     fail("");
     try {
-      const output = exportReview(imported ? "imported" : "synthetic", data, analysis, reviews);
+      const output = {
+        ...exportReview(
+          imported ? "imported" : "synthetic",
+          data,
+          analysis,
+          reviews,
+        ),
+        workspace,
+        feedback,
+        audit,
+        records: data.records,
+      };
       const url = URL.createObjectURL(
-        new Blob([JSON.stringify(output, null, 2)], { type: "application/json" }),
+        new Blob([JSON.stringify(output, null, 2)], {
+          type: "application/json",
+        }),
       );
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -96,7 +155,9 @@ export default function Workspace({ demo }: { demo: Dataset }) {
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch {
-      fail("Export failed. Your reports and assessments are still in this tab.");
+      fail(
+        "Export failed. Your reports and assessments are still in this tab.",
+      );
     }
   }
 
@@ -133,10 +194,16 @@ export default function Workspace({ demo }: { demo: Dataset }) {
         </div>
         <nav id="navigation" aria-label="Workspace" data-open={menu}>
           {(Object.keys(sections) as View[]).map((id) => (
-            <button key={id} aria-current={view === id ? "page" : undefined} onClick={() => go(id)}>
+            <button
+              key={id}
+              aria-current={view === id ? "page" : undefined}
+              onClick={() => go(id)}
+            >
               <Icon name={id} />
               {sections[id]}
-              {id === "review" && flags > 0 && <b aria-label={count(flags, "flag")}>{flags}</b>}
+              {id === "review" && flags > 0 && (
+                <b aria-label={count(flags, "flag")}>{flags}</b>
+              )}
             </button>
           ))}
         </nav>
@@ -145,7 +212,10 @@ export default function Workspace({ demo }: { demo: Dataset }) {
             <Icon name="info" size={16} />
             Research prototype
           </strong>
-          <p>Qualified human review required. No airworthiness or dispatch decisions.</p>
+          <p>
+            Qualified human review required. No airworthiness or dispatch
+            decisions.
+          </p>
         </div>
       </aside>
       <div className="workspace-body">
@@ -166,15 +236,18 @@ export default function Workspace({ demo }: { demo: Dataset }) {
             <h1>{titles[view]}</h1>
             {view !== "settings" && (
               <div className="range">
-                {view === "analysis" && (
+                {(view === "analysis" || view === "reports") && (
                   <button className="primary" onClick={() => show("report")}>
                     <Icon name="plus" /> Add report
                   </button>
                 )}
                 <span>
                   <Icon name="calendar" size={16} />
-                  {date(analysis.start, analysis.start.slice(0, 4) !== analysis.end.slice(0, 4))} –{" "}
-                  {date(analysis.end, true)}
+                  {date(
+                    analysis.start,
+                    analysis.start.slice(0, 4) !== analysis.end.slice(0, 4),
+                  )}{" "}
+                  – {date(analysis.end, true)}
                 </span>
                 <select
                   aria-label="Time window"
@@ -196,72 +269,187 @@ export default function Workspace({ demo }: { demo: Dataset }) {
           {error && <p role="alert">{error}</p>}
           {data.warnings.length > 0 && (
             <button className="warning" onClick={() => show("warnings")}>
-              {count(data.warnings.length, "duplicate record")} ignored · View warnings
+              {count(data.warnings.length, "duplicate record")} ignored · View
+              warnings
             </button>
           )}
-          {view === "dashboard" && <Dashboard {...{ analysis, reviews, go, tails }} />}
-          {(view === "analysis" || view === "recurring" || view === "review") && (
+          {view === "dashboard" && (
+            <Dashboard {...{ analysis, reviews, go, tails }} />
+          )}
+          {(view === "analysis" ||
+            view === "recurring" ||
+            view === "review") && (
             <AnalysisView
               key={view + days + (page.group?.key ?? "")}
-              {...{ analysis, reviews, save, view }}
+              {...{ analysis, reviews, view }}
+              save={(next) => {
+                save(next);
+                log((old) => [
+                  ...old,
+                  new Date().toISOString() +
+                    " Assessment " +
+                    JSON.stringify(
+                      [...next].filter(
+                        ([id, value]) => reviews.get(id) !== value,
+                      ),
+                    ),
+                ]);
+              }}
               initial={page.group}
             />
           )}
           {view === "fleet" && <Fleet key={days} {...{ analysis, go }} />}
-          {view==="history"&&!tails.length&&<p>No identified aircraft history.</p>}
-          {((view === "history" && tails.length>0) || view === "reports") && (
+          {view === "history" && !tails.length && (
+            <p>No identified aircraft history.</p>
+          )}
+          {((view === "history" && tails.length > 0) || view === "reports") && (
             <ReportLog
               key={view + days + (page.ata ?? "") + (page.aircraft ?? "")}
               {...{ analysis, go, tails }}
-              aircraft={view === "history" ? (page.aircraft ?? tails[0]) : undefined}
+              aircraft={
+                view === "history" ? (page.aircraft ?? tails[0]) : undefined
+              }
               chapter={page.ata}
             />
           )}
-          {(view==="investigate"||view==="explain")&&<Investigation key={days} records={analysis.reports} initial={page.pair}/>}
-          {view==="search" && <Research key={days} records={analysis.reports} open={pair=>go("investigate",{pair})}/>}
-          {view==="graph" && <Graph key={days} records={analysis.reports} open={id=>go("investigate",{pair:[id]})}/>}
-          {view==="analytics" && <Analytics records={analysis.reports} open={pair=>go("investigate",{pair})}/>}
+          {(view === "investigate" || view === "explain") && (
+            <Investigation
+              key={days}
+              records={analysis.reports}
+              initial={page.pair}
+              controls={(d, a, b) => (
+                <ReviewPair
+                  key={JSON.stringify([d.old, d.current])}
+                  d={d}
+                  a={a}
+                  b={b}
+                  events={feedback}
+                  save={(f) => {
+                    record((old) => [...old, f]);
+                    log((old) => [
+                      ...old,
+                      f.time +
+                        " " +
+                        f.engineer +
+                        " " +
+                        f.action +
+                        " " +
+                        d.old +
+                        " / " +
+                        d.current,
+                    ]);
+                    notify("Review recorded in this tab");
+                  }}
+                />
+              )}
+            />
+          )}
+          {view === "search" && (
+            <Research
+              key={days}
+              records={analysis.reports}
+              open={(pair) => go("investigate", { pair })}
+            />
+          )}
+          {view === "graph" && (
+            <Graph
+              key={days}
+              records={analysis.reports}
+              open={(id) => go("investigate", { pair: [id] })}
+            />
+          )}
+          {view === "analytics" && (
+            <Analytics
+              records={analysis.reports}
+              open={(pair) => go("investigate", { pair })}
+            />
+          )}
+          {view === "feedback" && (
+            <section className="panel lab">
+              <button onClick={() => go("investigate")}>Review a pair</button>
+              <History
+                events={feedback}
+                open={(pair) => {
+                  setDays(0);
+                  go("investigate", { pair });
+                }}
+              />
+            </section>
+          )}
+          {view === "comparison" && (
+            <Comparison events={feedback} workspace={workspace} />
+          )}
+          {view === "exports" && (
+            <Exports
+              snapshot={{ workspace, data, reviews, feedback, audit }}
+              analysis={analysis}
+              download={download}
+              load={(s) => {
+                install(s.data);
+                identity(s.workspace);
+                record(s.feedback);
+                save(s.reviews);
+                log([
+                  ...s.audit,
+                  new Date().toISOString() + " Restored snapshot",
+                ]);
+              }}
+            />
+          )}
           {view === "settings" && (
             <section className="panel settings">
               <h2>Session data</h2>
               <p>
-                {imported ? "Imported" : "Synthetic"} · {count(data.records.length, "report")} ·{" "}
+                {imported ? "Imported" : "Synthetic"} ·{" "}
+                {count(data.records.length, "report")} ·{" "}
                 {count(reviews.size, "saved assessment")}
               </p>
               <p>
-                Imports, analysis and reviews stay in this tab. Export before closing or refreshing. JSON
-                includes the full active window, all saved assessments and their source records, even outside
-                the window. Handle exports as sensitive information.
+                Save a browser snapshot in Reports and Exports or export before
+                refreshing. JSON includes the full dataset, all saved
+                assessments and their source records, even outside the window.
+                Handle exports as sensitive information.
               </p>
-              <button onClick={() => show("restore")}>Restore synthetic data</button>
+              <button onClick={() => show("restore")}>
+                Restore synthetic data
+              </button>
               <h2>Local text model</h2>
               <p>
-                <code>{version}</code> uses multinomial naive Bayes trained on 60 synthetic phrases across six
-                symptoms. Only the English description is classified. Abbreviations, multiple symptoms and
-                negation can mislead it. Uncertain reports stay separate. There are no calibrated
-                probabilities or real-world accuracy estimates.
+                <code>{version}</code> uses multinomial naive Bayes trained on
+                60 synthetic phrases across six symptoms. Only the English
+                description is classified. Abbreviations, multiple symptoms and
+                negation can mislead it. Uncertain reports stay separate. There
+                are no calibrated probabilities or real-world accuracy
+                estimates.
               </p>
               <h2>How to interpret patterns</h2>
               <p>
-                Time windows end on the newest supplied date. Repeat candidates share an aircraft, ATA
-                chapter, component and suggested symptom on multiple dates. Fleet patterns compare these
-                descriptions across aircraft. Single reports may still matter. A flag records a reviewer
-                choice and carries no operational priority.
+                Time windows end on the newest supplied date. Repeat candidates
+                share an aircraft, ATA chapter, component and suggested symptom
+                on multiple dates. Fleet patterns compare these descriptions
+                across aircraft. Single reports may still matter. A flag records
+                a reviewer choice and carries no operational priority.
               </p>
               <p>
-                Research use only. This system cannot diagnose faults, prescribe repairs, set inspection
-                intervals, establish airworthiness or authorize dispatch.
+                Research use only. This system cannot diagnose faults, prescribe
+                repairs, set inspection intervals, establish airworthiness or
+                authorize dispatch.
               </p>
             </section>
           )}
           <footer>
-            Research only · Report counts do not measure failure probability. Qualified human review required.
-            Export before refreshing.
+            Research only · Report counts do not measure failure probability.
+            Qualified human review required. Export before refreshing.
           </footer>
         </main>
       </div>
       {(modal === "csv" || modal === "report") && (
-        <ImportReports mode={modal} current={imported} install={install} close={() => show(null)} />
+        <ImportReports
+          mode={modal}
+          current={imported}
+          install={install}
+          close={() => show(null)}
+        />
       )}
       {modal === "warnings" && (
         <Modal title="Duplicate reports" close={() => show(null)}>
@@ -272,7 +460,10 @@ export default function Workspace({ demo }: { demo: Dataset }) {
       )}
       {modal === "restore" && (
         <Modal title="Restore synthetic data?" close={() => show(null)}>
-          <p>This replaces all current records, flags and assessments. Export first to keep a copy.</p>
+          <p>
+            This replaces all current records, flags and assessments. Export
+            first to keep a copy.
+          </p>
           <button className="primary" onClick={() => install()}>
             Replace and restore
           </button>

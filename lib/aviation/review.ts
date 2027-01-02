@@ -49,22 +49,38 @@ export function assess(
 }
 
 export function matches(report: Finding, query: string) {
-  return Object.values(report).join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  return Object.values(report)
+    .join(" ")
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
 }
 
-export function filterGroups(groups: Group[], reviews: Reviews, filter: Filter, query: string, ata: string) {
+export function filterGroups(
+  groups: Group[],
+  reviews: Reviews,
+  filter: Filter,
+  query: string,
+  ata: string,
+) {
   const flagged = (g: Group) => !!reviews.get(groupId(g))?.flag;
   return groups
     .filter(
       (g) =>
         (!ata || g.ata === ata) &&
-        (filter === "flag" ? flagged(g) : filter === "all" || g.kind === filter) &&
+        (filter === "flag"
+          ? flagged(g)
+          : filter === "all" || g.kind === filter) &&
         (!query || g.items.some((r) => matches(r, query))),
     )
     .sort((a, b) => Number(flagged(b)) - Number(flagged(a)));
 }
 
-export function exportReview(dataset: Source, data: Dataset, analysis: Analysis, reviews: Reviews) {
+export function exportReview(
+  dataset: Source,
+  data: Dataset,
+  analysis: Analysis,
+  reviews: Reviews,
+) {
   const assessments = [...reviews.values()];
   const ids = new Set(assessments.flatMap((review) => review.ids));
   return {
@@ -73,7 +89,8 @@ export function exportReview(dataset: Source, data: Dataset, analysis: Analysis,
     exported: new Date().toISOString(),
     analysis,
     assessments,
-    coverage: "Full active time window including filtered groups, plus all session assessments.",
+    coverage:
+      "Full active time window including filtered groups, plus all session assessments.",
     sessionEvidence: data.records.filter((r) => ids.has(r.report_id)),
   };
 }
@@ -82,14 +99,19 @@ export function exportReview(dataset: Source, data: Dataset, analysis: Analysis,
 export function validateReviews(data: Dataset, input: unknown): Reviews {
   const reviews: Reviews = new Map();
   if (input === undefined) return reviews;
-  if (!Array.isArray(input) || input.length > windows.length * data.records.length)
+  if (
+    !Array.isArray(input) ||
+    input.length > windows.length * data.records.length
+  )
     throw new ValidationError("Invalid assessments.");
   if (!input.length) return reviews;
   const valid = new Set<string>();
   for (const days of windows) {
     const analysis = analyzeDataset(data, days);
     for (const group of analysis.groups)
-      valid.add(JSON.stringify([[analysis.start, analysis.end], groupId(group)]));
+      valid.add(
+        JSON.stringify([[analysis.start, analysis.end], groupId(group)]),
+      );
   }
   for (const item of input) {
     if (
@@ -107,7 +129,9 @@ export function validateReviews(data: Dataset, input: unknown): Reviews {
       throw new ValidationError("Invalid assessment fields.");
     const key = JSON.stringify([...item.ids].sort());
     if (reviews.has(key) || !valid.has(JSON.stringify([item.window, key])))
-      throw new ValidationError("Assessment does not match a unique group and window.");
+      throw new ValidationError(
+        "Assessment does not match a unique group and window.",
+      );
     reviews.set(key, {
       ids: item.ids,
       window: item.window,

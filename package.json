@@ -23,6 +23,7 @@
     "@types/react-dom": "^19.1.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.26",
+    "fake-indexeddb": "^6.2.9",
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3"
   }

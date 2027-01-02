@@ -1,11 +1,16 @@
 const paths = {
-  analytics:"M3 3v18h18M6 16l4-5 4 2 6-8",
-  graph:"M4 6h5v5H4zM15 3h5v5h-5zM12 16h5v5h-5zM9 8l6-3M7 11l5 6M17 8l-2 8",
-  investigate:"M3 4h18v16H3zM12 4v16", explain:"M4 5h16M4 12h10M4 19h14",
+  feedback: "M3 4h18v13H8l-5 4zM7 9h10M7 13h6",
+  comparison: "M3 5h7v14H3zM14 5h7v14h-7z",
+  exports: "M3 14v7h18v-7M12 3v13l5-5m-5 5-5-5",
+  analytics: "M3 3v18h18M6 16l4-5 4 2 6-8",
+  graph: "M4 6h5v5H4zM15 3h5v5h-5zM12 16h5v5h-5zM9 8l6-3M7 11l5 6M17 8l-2 8",
+  investigate: "M3 4h18v16H3zM12 4v16",
+  explain: "M4 5h16M4 12h10M4 19h14",
   dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   analysis: "M3 3h18v18H3zM3 12h5l2-5 4 10 2-5h5",
   history: "M2 12l8-2 6-7 3 1-4 7 6 3-1 2-7-1-4 6-2-1 1-6-6-2z",
-  recurring: "M3 11V8a3 3 0 0 1 3-3h15l-4-3m4 3-4 4M21 13v3a3 3 0 0 1-3 3H3l4 3m-4-3 4-4",
+  recurring:
+    "M3 11V8a3 3 0 0 1 3-3h15l-4-3m4 3-4 4M21 13v3a3 3 0 0 1-3 3H3l4 3m-4-3 4-4",
   fleet: "M4 20V9m8 11V3m8 17v-7M2 20h20",
   review: "M5 22V3c5-4 9 4 15 0v11c-6 4-10-4-15 0",
   reports: "M5 2h10l5 5v15H5zM14 2v6h6M9 12h7m-7 5h7",
@@ -22,7 +27,13 @@ const paths = {
   info: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.3",
 };
 
-export function Icon({ name, size = 18 }: { name: keyof typeof paths; size?: number }) {
+export function Icon({
+  name,
+  size = 18,
+}: {
+  name: keyof typeof paths;
+  size?: number;
+}) {
   return (
     <svg
       width={size}
