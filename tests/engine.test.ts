@@ -141,3 +141,11 @@ test("expanded text links to the source and anonymous tails stay empty",()=>{
  assert.equal(r.description.slice(x.description.spans[2].start,x.description.spans[2].end),"LH")
  assert.equal(extract({...r,anonymous:true}).aircraft,"")
 })
+import {earlier,rank} from "../lib/aviation/search"
+test("only strict predecessors participate in rank fusion",()=>{
+ const r=normalize([a]).records[0]
+ assert.equal(earlier([r,{...r,report_id:"Z"},{...r,date:"",report_id:"Y"}],r).length,0)
+ const h=rank("leak",["noise","leak"],[[1,0],[0,1],[1,0]])
+ assert.equal(h[0].i,1)
+ assert.equal(h[0].rrf,2/61)
+})

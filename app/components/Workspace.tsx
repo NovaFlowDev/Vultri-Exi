@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { analyzeDataset, windows, type Dataset, type Days, type Group } from "../../lib/aviation/engine";
 import { exportReview, groupId, type Reviews } from "../../lib/aviation/review";
 import { version } from "../../lib/aviation/model";
+import Research from "./Research";
 import Brand from "./Brand";
 import Dashboard from "./Dashboard";
 import AnalysisView from "./Analysis";
@@ -212,6 +213,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
               chapter={page.ata}
             />
           )}
+          {view==="search" && <Research key={days} records={analysis.reports}/>}
           {view === "settings" && (
             <section className="panel settings">
               <h2>Session data</h2>

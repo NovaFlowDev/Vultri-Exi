@@ -10,6 +10,7 @@ export const sections = {
   fleet: "Fleet Intelligence",
   review: "Review Queue",
   reports: "Reports",
+  search:"Semantic Search",
   settings: "Settings",
 };
 export type View = keyof typeof sections;
