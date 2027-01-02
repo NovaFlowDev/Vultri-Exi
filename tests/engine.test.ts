@@ -300,3 +300,13 @@ test("nine-store archive is append-only and restores source text and review stat
  assert.deepEqual((await restore(id)).audit,["first"])
  assert.deepEqual(await restore(next),snapshot)
 })
+test("round-trip imports retain source boundaries and reject future dates",()=>{
+ const pdf=readReports("ASRS Database Report Set\nACN: 123456\nN123AB pump leak","PDF","upsets.pdf","real")
+ const again=readReports(JSON.stringify(pdf),"JSON","export.json","real")
+ assert.equal(extract(again.records[0]).aircraft,"")
+ assert.equal(again.records[0].source,pdf.records[0].source)
+ assert.throws(()=>normalize([{...a,date:"2999-01-01"}]),/Future/)
+ const [row]=normalize([{...a,aircraft:"UNKNOWN",description:"LH RH pump leak"}],true).records
+ assert.equal(row.aircraft,"")
+ assert.equal(extract(row).position,"")
+})

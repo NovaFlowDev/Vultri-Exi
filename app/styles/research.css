@@ -71,6 +71,7 @@
   }
 }
 @media print {
+  .workstation { height:auto!important; min-height:0!important }
   .workstation
     :is(
       .sidebar,

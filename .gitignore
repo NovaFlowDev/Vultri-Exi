@@ -15,3 +15,4 @@ Vult-Exi-Aviation.zip
 models/
 __pycache__/
 .research-models/
+.venv/

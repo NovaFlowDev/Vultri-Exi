@@ -74,7 +74,7 @@ export default function ImportReports({
                 text = new TextDecoder("utf-8", { fatal: true }).decode(
                   await file.arrayBuffer(),
                 );
-              if (form.current)
+              if (form.current && (!current || window.confirm("Replace unsaved records and reviews in this tab? Saved snapshots are retained.")))
                 install(
                   readReports(
                     text,
@@ -113,7 +113,7 @@ export default function ImportReports({
           <>
             <p>
               CSV or JSON · 2 MB · 5,000 standard CSV rows. Use YYYY-MM-DD and
-              two-digit ATA chapters. The action column is optional.
+              two-digit ATA chapters. Optional columns include action, position, status and event_id. External datasets allow up to 80 MB.
             </p>
             <div className="terms">
               {fields.map((f) => (

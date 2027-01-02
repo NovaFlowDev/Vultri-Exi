@@ -110,14 +110,15 @@ export function extract(r: Report) {
       known(r.component) || one("component"),
     ).expanded.toLowerCase(),
     subsystem: one("subsystem"),
-    symptom: symptoms.size === 1 ? [...symptoms][0] : "",
-    position: expand(position).expanded.toLowerCase(),
+    symptom: symptoms.size === 1 && !/\b(history of|previously|prior|historical|last week)\b/i.test(r.description) ? [...symptoms][0] : "",
+    position: /\b(left|lh)\b/i.test(position) && /\b(right|rh)\b/i.test(position)
+      ? "" : expand(position).expanded.toLowerCase(),
     negated: !!values("negation").length,
     history: values("history").join(", "),
     action: actionText || "",
     open:
       /^(open|deferred)$/i.test(r.status || "") ||
-      (/\b(?:remains open|deferred|still open)\b/i.test(r.action) &&
-        !/\b(not|no|closed|resolved|cleared)\b/i.test(r.action)),
+      (/\b(?:remains open|deferred|still open)\b/i.test(r.action+" "+r.description) &&
+        !/\b(not|no|closed|resolved|cleared)\b/i.test(r.action+" "+r.description)),
   };
 }

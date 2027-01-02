@@ -312,6 +312,19 @@ export default function Workspace({ demo }: { demo: Dataset }) {
               chapter={page.ata}
             />
           )}
+          {view==="explain"&&<section className="panel lab">
+            <h2>How a pair is classified</h2>
+            <p>Compare only reports on distinct dates. Stop at the first matching rule.</p>
+            <ol>
+              <li>1. The same source event identifier indicates a duplicate.</li>
+              <li>2. Missing aircraft, component, position or symptom leads to abstention.</li>
+              <li>3. A conflicting value or negated wording makes the pair unrelated.</li>
+              <li>4. An earlier open or deferred defect indicates continuity.</li>
+              <li>5. A documented corrective action and a return within 30 days indicate potential recurrence.</li>
+              <li>6. Otherwise, abstain.</li>
+            </ol>
+            <p>Search ranks describe retrieval order. The rule engine uses the evidence below. Neither rank nor rule output estimates operational risk.</p>
+          </section>}
           {(view === "investigate" || view === "explain") && (
             <Investigation
               key={days}

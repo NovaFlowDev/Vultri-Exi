@@ -6,8 +6,12 @@ export function readReports(
   type: Report["type"],
 ) {
   let rows: unknown;
+  if (format==="PDF" && /ASRS Database Report Set|^ACN\s*:?\s*\d{5,}/im.test(text)) format="ASRS";
   const anonymous = format === "ASRS" || format === "Zenodo";
-  if (format === "JSON") rows = JSON.parse(text);
+  if (format === "JSON") {
+    const parsed = JSON.parse(text);
+    rows = Array.isArray(parsed) ? parsed : parsed?.records;
+  }
   else if (format === "ASRS" || format === "PDF") {
     const body = text.split(/^Report Narratives\s*$/im).pop()!;
     const parts = anonymous
@@ -63,9 +67,9 @@ export function readReports(
   return normalize(
     rows.map((r) => ({
       ...r,
-      source: format + " / " + source,
-      type,
-      anonymous,
+      source: format==="JSON" && typeof r?.source==="string" && r.source ? r.source : format + " / " + source,
+      type: format==="JSON" && ["synthetic","manual"].includes(r?.type) ? r.type : type,
+      anonymous: anonymous || r?.anonymous===true || /^ASRS\s*\//i.test(r?.source||""),
     })),
     true,
   );

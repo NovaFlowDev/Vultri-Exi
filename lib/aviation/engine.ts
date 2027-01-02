@@ -122,7 +122,7 @@ export function normalize(input: unknown, partial = false): Dataset {
     !input.length ||
     input.length > (partial ? 100000 : 5000)
   )
-    fail("Supply 1 to 5,000 reports.");
+    fail(partial?"Supply 1 to 100,000 reports.":"Supply 1 to 5,000 reports.");
   const ids = new Map<string, Report>();
   const warnings: string[] = [];
   input.forEach((item: unknown, index) => {
@@ -155,6 +155,10 @@ export function normalize(input: unknown, partial = false): Dataset {
     if (extra.anonymous === true) {
       r.anonymous = true;
       r.aircraft = "";
+    }
+    if(partial){
+      for(const key of ["aircraft","component","ata","date","event_id"] as const)
+        if(/^(unknown|none|unk|n\/a|nil|null|-+)$/i.test(r[key]?.trim()||""))r[key]="";
     }
     if (r.date > new Date().toISOString().slice(0, 10))
       fail(prefix + "Future dates are excluded.");
