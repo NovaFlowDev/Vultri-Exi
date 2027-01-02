@@ -12,7 +12,7 @@ Welcome, airline maintenance engineers, reliability teams, software developers a
 
 Two entries can describe a similar symptom in different words. Even when the aircraft and component match, the reports may describe separate events, an open defect or a symptom that returned after corrective action. Vult-Exi Aviation puts the original wording beside the evidence for each classification.
 
-**Synthetic example.** On 27 June, report MR-1081 describes an intermittent blank cabin temperature display on VX-204. Three days later, MR-1084 says the readout briefly disappears. The overview groups the descriptions together. The pair rules return **insufficient evidence** because they cannot identify a position or a specific symptom in both entries. You can reproduce this comparison in **Defect Investigation**.
+**Synthetic example.** On 27 June, report MR-1081 describes an intermittent blank cabin temperature display on VX-204. Three days later, MR-1084 says the readout briefly disappears. The overview groups the descriptions together. The pair rules return **insufficient evidence** because the position and symptom fields remain unknown. You can reproduce this comparison in **Defect Investigation**.
 
 ## Product Tour
 
@@ -66,7 +66,7 @@ The [pair rules](lib/aviation/pairs.ts) stop at the first applicable condition.
 
 ## Run locally on Windows
 
-The app uses Next.js 15, React 19, TypeScript and PostgreSQL. The tested setup uses Windows PowerShell, Node.js 24 with npm 11, and PostgreSQL 18 installed in its default Windows location. Python 3.12 is optional for the basic demo and required for PDF extraction and MiniLM search.
+The app uses Next.js 15, React 19, TypeScript and PostgreSQL. Python provides PDF extraction with pypdf and semantic search with Sentence Transformers. The tested setup uses Windows PowerShell, Node.js 24 with npm 11, and PostgreSQL 18 installed in its default Windows location. Python 3.12 is optional for the basic demo and required for PDF extraction and MiniLM search.
 
 Download or clone the repository. Open PowerShell in the project root. Use a fresh checkout for installation.
 
@@ -87,7 +87,7 @@ The helper starts a separate PostgreSQL cluster on loopback port 55438. Run it a
 
 ### 3. Add PDF and language-model support if needed
 
-Run these commands in the same PowerShell window. The first installation downloads Python packages and the model weights.
+Run these commands in the same PowerShell window. The first installation downloads Python packages and the model weights. The encoder then runs locally on the CPU.
 
 ```powershell
 python -m venv .venv
@@ -104,7 +104,7 @@ In future PowerShell sessions, repeat the line that adds the virtual environment
 npm.cmd run dev
 ```
 
-Open the **Local** URL printed in the terminal. The port may vary. Start with **Overview**, then compare the synthetic pair above. Press **Ctrl+C** in the terminal to stop the app.
+Open the **Local** URL printed in the terminal. The port may vary. In **Overview**, look for the VX-204 cabin temperature display. Open **Defect Investigation** and select MR-1081 as the earlier event and MR-1084 as the reference event. Press **Ctrl+C** in the terminal to stop the app.
 
 ## Supported inputs
 
@@ -132,9 +132,9 @@ Download source files separately and select the matching import format. Check th
 ## Current limitations
 
 - **Local use only.** There is no login. Anyone with access to the local app can read the shared archive. Engineer identifiers are self-reported. Use only synthetic or authorised, de-identified data.
-- The installation check reported dependency vulnerabilities. Review them before considering a pilot. Keep the app off public networks.
+- The installation check reported four npm dependency vulnerabilities, including one rated critical. Review them before considering a pilot. Keep the app off public networks.
 - English vocabulary and negation handling are limited. PDF extraction can change layout. Check the original source before accepting a classification.
-- The automated tests and local endpoint checks do not cover every browser interaction. Mobile layout, printed PDF appearance and the complete **Model Comparison** workflow with real engineer labels remain unverified.
+- Automated tests and local endpoint checks cover only part of the workflow. Mobile layout, printed PDF appearance and the complete **Model Comparison** workflow with real engineer labels remain unverified.
 
 ## Get involved
 
@@ -142,9 +142,9 @@ Download source files separately and select the matching import format. Check th
 
 **Contribute.** Discuss the change in an issue, work on a branch and submit a focused pull request. Include a synthetic test case and the test results. Examples where the rules should abstain are especially useful.
 
-**Propose a pilot study.** Email [CONTACT EMAIL] with a retrospective research question, the fields available, how records would be de-identified and how engineers would review disagreements. Please leave maintenance records out of the initial email.
+**Propose a pilot study.** Email  ambitiousace01@gmail.com with a retrospective research question, the fields available, how records would be de-identified and how engineers would review disagreements. Please leave maintenance records out of the initial email.
 
 ## Software licence
 
-The project software is available under the [MIT Licence](LICENSE). Third-party data, models and libraries retain their own terms.
+The project software uses the [MIT Licence](LICENSE). The [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) lists Apache 2.0. Third-party data and libraries retain their own terms.
 
