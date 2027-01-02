@@ -3,18 +3,20 @@ import { Icon } from "./Icon";
 import type { Analysis, Group } from "../../lib/aviation/engine";
 
 export const sections = {
-  dashboard: "Dashboard",
+  dashboard: "Overview",
+  investigate:"Defect Investigation",
+  explain:"Explainable AI",
   analysis: "Maintenance Analysis",
   history: "Aircraft History",
-  recurring: "Recurring Defects",
-  fleet: "Fleet Intelligence",
+  recurring: "Similar Descriptions",
+  fleet: "Aircraft Fleet",
   review: "Review Queue",
-  reports: "Reports",
+  reports: "Maintenance Records",
   search:"Semantic Search",
   settings: "Settings",
 };
 export type View = keyof typeof sections;
-export type Navigate = (view: View, options?: { group?: Group; aircraft?: string; ata?: string }) => void;
+export type Navigate = (view: View, options?: { pair?:string[]; group?: Group; aircraft?: string; ata?: string }) => void;
 
 export function date(value: string, year = false) {
   if(!value)return "Unknown";

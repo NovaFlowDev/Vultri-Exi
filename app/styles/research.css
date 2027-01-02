@@ -1,0 +1,13 @@
+:root {--bg:#f1f1eb;--panel:#fffef9;--ocean:#0b2032;--navy:#19354a;--sky:#69b2ad;--blue:#337c80;--text:#26333b;--orange:#e68b51}
+.workstation nav button {padding-block:7px}
+.sidebar {overflow-y:auto}
+.workstation .lab {display:grid;gap:12px;padding:clamp(12px,2vw,26px);min-width:0;grid-template-columns:minmax(0,1fr)}
+.lab article {border:var(--rule);border-left:3px solid var(--sky);padding:14px;background:var(--panel);display:grid;gap:6px;align-content:start;min-width:0}
+.lab label{display:grid;gap:5px;font-weight:600;min-width:0}
+.lab .source {white-space:pre-wrap;color:var(--ocean);line-height:1.65}
+.lab mark{background:#d2eee9;color:#12373e;border-bottom:1px solid var(--blue)}
+.lab code{font-size:12px}
+.lab button{justify-self:start}
+.lab summary{font-weight:600}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}.sidebar nav{max-height:75dvh;overflow:auto}}

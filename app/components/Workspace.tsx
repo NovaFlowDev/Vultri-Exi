@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { analyzeDataset, windows, type Dataset, type Days, type Group } from "../../lib/aviation/engine";
 import { exportReview, groupId, type Reviews } from "../../lib/aviation/review";
 import { version } from "../../lib/aviation/model";
+import Investigation from "./Investigation";
 import Research from "./Research";
 import Brand from "./Brand";
 import Dashboard from "./Dashboard";
@@ -13,7 +14,7 @@ import { Fleet, ReportLog } from "./Records";
 import { Icon } from "./Icon";
 import { count, date, Modal, sections, type Navigate, type View } from "./common";
 
-type Page = { view: View; group?: Group; aircraft?: string; ata?: string };
+type Page = {pair?:string[]; view: View; group?: Group; aircraft?: string; ata?: string };
 
 export default function Workspace({ demo }: { demo: Dataset }) {
   const [imported, setData] = useState<Dataset>();
@@ -97,7 +98,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
     }
   }
 
-  const titles = { ...sections, dashboard: "Fleet overview" };
+  const titles = { ...sections, dashboard: "Overview" };
   return (
     <div
       className="workstation"
@@ -213,7 +214,8 @@ export default function Workspace({ demo }: { demo: Dataset }) {
               chapter={page.ata}
             />
           )}
-          {view==="search" && <Research key={days} records={analysis.reports}/>}
+          {(view==="investigate"||view==="explain")&&<Investigation key={days} records={analysis.reports} initial={page.pair}/>}
+          {view==="search" && <Research key={days} records={analysis.reports} open={pair=>go("investigate",{pair})}/>}
           {view === "settings" && (
             <section className="panel settings">
               <h2>Session data</h2>

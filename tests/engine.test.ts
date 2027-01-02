@@ -162,3 +162,11 @@ test("pair precedence, missing evidence and calendar boundary",()=>{
  assert.equal(compare(old,{...now,event_id:"X",description:"no leak"}).label,"duplicate")
  assert.throws(()=>compare(now,old))
 })
+import Investigation from "../app/components/Investigation"
+import {createElement} from "react"
+import {renderToStaticMarkup} from "react-dom/server"
+test("investigation renders traceable rule evidence",()=>{
+ const html=renderToStaticMarkup(createElement(Investigation,{records:normalize([a,b]).records}))
+ assert.match(html,/historical-rules/)
+ assert.match(html,/Feature contributions/)
+})

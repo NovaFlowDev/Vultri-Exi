@@ -3,7 +3,7 @@ import type {Report} from "../../lib/aviation/engine"
 import {documentText,earlier,rank} from "../../lib/aviation/search"
 import {expand} from "../../lib/aviation/extract"
 
-export default function Research({records}:{records:Report[]}){
+export default function Research({records,open}:{records:Report[];open:(pair:string[])=>void}){
  const [current,setCurrent]=useState(records[0])
  const [text,setText]=useState("")
  const [message,notice]=useState("")
@@ -37,6 +37,6 @@ export default function Research({records}:{records:Report[]}){
  <button className="primary" disabled={busy||!prior.length} onClick={search}>Search {prior.length} earlier reports</button>
  <p role="status">{message||(!prior.length?"No strictly earlier dated evidence.":"")}</p>
  {hits.slice(0,100).map(h=><article key={h.i}><strong>{prior[h.i].date} · {prior[h.i].report_id}</strong>
- <p>{prior[h.i].description}</p><code>BM25 {h.bm25.toFixed(3)} {h.cosine!==null&&" · cosine "+h.cosine.toFixed(3)+" · RRF "+h.rrf.toFixed(5)}</code></article>)}
+ <p>{prior[h.i].description}</p><code>BM25 {h.bm25.toFixed(3)} {h.cosine!==null&&" · cosine "+h.cosine.toFixed(3)+" · RRF "+h.rrf.toFixed(5)}</code><button onClick={()=>open([current.report_id,prior[h.i].report_id])}>Investigate pair</button></article>)}
  </section>
 }

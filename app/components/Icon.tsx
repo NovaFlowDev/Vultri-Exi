@@ -1,4 +1,5 @@
 const paths = {
+  investigate:"M3 4h18v16H3zM12 4v16", explain:"M4 5h16M4 12h10M4 19h14",
   dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   analysis: "M3 3h18v18H3zM3 12h5l2-5 4 10 2-5h5",
   history: "M2 12l8-2 6-7 3 1-4 7 6 3-1 2-7-1-4 6-2-1 1-6-6-2z",
