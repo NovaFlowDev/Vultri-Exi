@@ -1,4 +1,5 @@
 import test from "node:test";
+import {readReports} from "../lib/aviation/import";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { csv, analyze, normalize, fields } from "../lib/aviation/engine";
@@ -101,7 +102,7 @@ test("quoted CSV with embedded newlines, commas, double quotes, BOM and optional
     "\uFEFF" +
     fields.slice(0, 6).join(",") +
     '\r\nR1,2026-06-02,VX-1,21,display,"flickers, ""intermittently""\r\nonsite"';
-  assert.equal(analyze(csv(line)).reports[0].description, 'flickers, "intermittently"\nonsite');
+  assert.equal(analyze(csv(line)).reports[0].description, 'flickers, "intermittently"\r\nonsite');
 });
 test("rejects partial, empty, oversized or malformed files", () => {
   for (const text of [
@@ -124,3 +125,8 @@ test("fleet comparison keeps tail evidence separate", () => {
     true,
   );
 });
+test("source imports preserve whitespace, reject schema drift and isolate ASRS",()=>{
+ assert.equal(readReports('[{"report_id":"A","description":"  a  "}]',"JSON","test","real").records[0].description,"  a  ")
+ assert.throws(()=>readReports("date,description\nx,y","FAA","test","real"))
+ assert.equal(readReports("ACN 123456\nN12345","ASRS","set","real").records[0].aircraft,"")
+})

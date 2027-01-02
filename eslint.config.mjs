@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 const compat = new FlatCompat({ baseDirectory: fileURLToPath(new URL(".", import.meta.url)) });
 const config = [
-  { ignores: [".next/**", ".test-build/**", "out/**", "next-env.d.ts"] },
+  { ignores: [".research-python/**","models/**",".next/**", ".test-build/**", "out/**", "next-env.d.ts"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
 export default config;

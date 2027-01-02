@@ -16,6 +16,7 @@ export type View = keyof typeof sections;
 export type Navigate = (view: View, options?: { group?: Group; aircraft?: string; ata?: string }) => void;
 
 export function date(value: string, year = false) {
+  if(!value)return "Unknown";
   return new Date(value).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",

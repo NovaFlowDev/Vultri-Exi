@@ -1,0 +1,25 @@
+import {csv,normalize,ValidationError,type Report} from './engine'
+export function readReports(text:string, format:string, source:string,type:Report['type']){
+ let rows:unknown
+ const anonymous=format==='ASRS'
+ if(format==='JSON') rows=JSON.parse(text)
+ else if(anonymous || format==='PDF'){
+ const parts=anonymous?text.split(/(?=^ACN\s*:?\s*\d{5,})/im).filter(x=>/^ACN/i.test(x)):[text]
+ rows=(parts.length?parts:[text]).map((description,i)=>({report_id:'PDF-'+(i+1),description}))
+ } else if(format==='CSV') rows=csv(text)
+ else {
+ const faa=format==='FAA'
+ const keys=faa?'operatorcontrolnumber difficultydate registrynnumber jasccode componentname partname discrepancy componentlocation partlocation':'ident problem problem_part location action'
+ rows=csv(text,true).map((r,i)=>{
+ if(keys.split(' ').some(k=>!Object.prototype.hasOwnProperty.call(r,k)))throw new ValidationError('Unrecognized '+format+' headers. Mapping stopped.')
+ if(!faa)return {report_id:'ZEN-'+(i+1),description:r.problem,component:r.problem_part,position:r.location,action:r.action}
+ const d=r.difficultydate.trim().split(/[ T]/)[0]
+ const date=d.replace(/^(\d\d?)\/(\d\d?)\/(\d{4})$/,(_,m,day,y)=>[y,m.padStart(2,'0'),day.padStart(2,'0')].join('-'))
+ const reg=r.registrynnumber.trim().toUpperCase()
+ return {report_id:'SDR-'+(i+1),date,aircraft:/^N?[1-9]\d{0,4}[A-Z]{0,2}$/.test(reg)?'N'+reg.replace(/^N/,''):'',
+ component:r.componentname.trim()||r.partname,position:r.componentlocation||r.partlocation,description:r.discrepancy}
+ })
+ }
+ if(!Array.isArray(rows))throw new ValidationError('Expected an array of reports.')
+ return normalize(rows.map(r=>({...r,source:format+' / '+source,type,anonymous})),true)
+}

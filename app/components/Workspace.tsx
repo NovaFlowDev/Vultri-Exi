@@ -26,7 +26,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
   const [message, notify] = useState("");
   const [error, fail] = useState("");
   const analysis = useMemo(() => analyzeDataset(data, days), [data, days]);
-  const tails = useMemo(() => [...new Set(analysis.reports.map((r) => r.aircraft))], [analysis]);
+  const tails = useMemo(() => [...new Set(analysis.reports.map((r) => r.aircraft).filter(Boolean))], [analysis]);
   const { view } = page;
   const flags = analysis.groups.filter((g) => reviews.get(groupId(g))?.flag).length;
 
@@ -57,7 +57,7 @@ export default function Workspace({ demo }: { demo: Dataset }) {
   };
 
   function install(next?: Dataset, added?: string) {
-    const range = added ? 0 : 30;
+    const range = next ? 0 : 30;
     // Only manual appends to the current imported dataset retain previous assessments.
     if (!added || !imported) save(new Map());
     setData(next);
@@ -146,12 +146,12 @@ export default function Workspace({ demo }: { demo: Dataset }) {
       </aside>
       <div className="workspace-body">
         <header className="topbar">
-          <span>AI Aviation Maintenance Intelligence</span>
+          <span>Vult-Exi Aviation</span>
           <b className={imported ? "dataset imported" : "dataset"}>
             {imported ? "Imported data" : "Synthetic data"}
           </b>
           <button onClick={() => show("csv")}>
-            <Icon name="up" size={16} /> Import CSV
+            <Icon name="up" size={16} /> Import records
           </button>
           <button className="primary" onClick={download}>
             <Icon name="down" size={16} /> Export review

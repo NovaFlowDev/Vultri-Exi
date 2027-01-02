@@ -104,7 +104,7 @@ export default function Dashboard({ analysis, reviews, go, tails }: Props) {
               <strong className="tail">{tail}</strong>
               <span>{count(history.length, "report")}</span>
             </div>
-            <p>Latest entry · {date(history[0].date, true)}</p>
+            <p>Latest entry · {date(history[0]?.date, true)}</p>
             <p>
               {count(aircraftGroups.filter((g) => g.kind === "repeat").length, "repeat candidate")} ·{" "}
               {aircraftGroups.filter((g) => !g.family).length} unclassified

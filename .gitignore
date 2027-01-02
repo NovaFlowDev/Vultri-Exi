@@ -10,3 +10,8 @@ reports/
 .test-build/
 Vult-Exi-Aviation.zip
 *.tsbuildinfo
+
+.research-python/
+models/
+__pycache__/
+.research-models/

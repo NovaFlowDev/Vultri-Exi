@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { csv, fields, MAX_BYTES, normalize, ValidationError, type Dataset } from "../../lib/aviation/engine";
+import {readReports} from "../../lib/aviation/import";
+import { fields, normalize, ValidationError, type Dataset } from "../../lib/aviation/engine";
 import { Modal } from "./common";
 
 const names = {
@@ -27,7 +28,7 @@ export default function ImportReports({ mode, close, current, install }: Props) 
   return (
     <Modal title={fileMode ? "Import maintenance reports" : "Add maintenance report"} close={close}>
       <p>
-        Use synthetic or authorized, de-identified data only. Your entries stay in this tab until you export.
+        Use synthetic or authorized, de-identified data only. PDF text is extracted on the local server. Verify layout against the original.
       </p>
       <form
         ref={form}
@@ -39,13 +40,19 @@ export default function ImportReports({ mode, close, current, install }: Props) 
           try {
             if (fileMode) {
               const file = input.get("csv");
-              if (!(file instanceof File) || !file.size) throw new ValidationError("Select a non-empty CSV.");
-              if (file.size > MAX_BYTES) throw new ValidationError("Choose a CSV up to 2 MB.");
-              const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-              if (form.current) install(normalize(csv(text)));
+              if (!(file instanceof File) || !file.size) throw new ValidationError("Select a non-empty file.");
+              const format=String(input.get("format"))
+              if(file.size>80000000)throw new ValidationError("Maximum file size 80 MB.")
+              let text:string
+              if(format==="PDF"||format==="ASRS"){
+              const res=await fetch("/api/pdf",{method:"POST",body:file})
+              if(!res.ok)throw new ValidationError("PDF extraction failed. Use a text PDF under 12 MB and check pypdf.")
+              text=await res.text()
+              }else text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer())
+              if(form.current)install(readReports(text,format,file.name,input.get("type")==="real"?"real":"synthetic"))
             } else {
-              const row = normalize([Object.fromEntries(input)]).records[0];
-              const data = normalize([...(current?.records ?? []), row]);
+              const row = normalize([{...Object.fromEntries(input),type:"manual",source:"Manual entry"}],true).records[0];
+              const data = normalize([...(current?.records ?? []), row],true);
               data.warnings.unshift(...(current?.warnings ?? []));
               install(data, row.report_id);
             }
@@ -53,7 +60,7 @@ export default function ImportReports({ mode, close, current, install }: Props) 
             fail(
               cause instanceof ValidationError
                 ? cause.message
-                : "Could not read the file. Check that it is UTF-8 CSV.",
+                : "Could not read the file. Check the format and encoding.",
             );
           } finally {
             setBusy(false);
@@ -63,7 +70,7 @@ export default function ImportReports({ mode, close, current, install }: Props) 
         {fileMode ? (
           <>
             <p>
-              UTF-8 CSV · 2 MB · 5,000 reports maximum. Use YYYY-MM-DD and two-digit ATA chapters. The action
+              CSV or JSON · 2 MB · 5,000 standard CSV rows. Use YYYY-MM-DD and two-digit ATA chapters. The action
               column is optional.
             </p>
             <div className="terms">
@@ -75,8 +82,12 @@ export default function ImportReports({ mode, close, current, install }: Props) 
               Download example CSV
             </a>
             <label>
-              Choose CSV
-              <input name="csv" type="file" required accept=".csv,text/csv" />
+              Format
+              <select name="format">{["CSV","JSON","PDF","FAA","Zenodo","ASRS"].map(x=><option key={x}>{x}</option>)}</select>
+              </label><label>Source type<select name="type"><option>synthetic</option><option>real</option></select></label>
+              <p>FAA and Zenodo use original CSV headers. NASA links to upset incidents. Choose ASRS for anonymous PDFs. No aircraft history. Generic PDFs import as one document.</p>
+              <label>File
+              <input name="csv" type="file" required accept=".csv,.json,.pdf" />
             </label>
           </>
         ) : (
@@ -94,7 +105,7 @@ export default function ImportReports({ mode, close, current, install }: Props) 
                 ) : (
                   <input
                     name={f}
-                    required
+                    required={f==="report_id"}
                     type={f === "date" ? "date" : "text"}
                     placeholder={f === "ata" ? "e.g. 21" : undefined}
                     maxLength={f === "component" ? 110 : f === "ata" ? 2 : 48}
